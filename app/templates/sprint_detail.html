@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ sprint.name }}{% endblock %}
+{% block content %}
+<p>
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ sprint.project_id }}/sprints">{{ sprint.project_name }} sprints</a> /
+  {{ sprint.name }}
+</p>
+<h1>{{ sprint.name }} <span class="badge {{ sprint.state }}">{{ sprint.state }}</span></h1>
+<p>{{ sprint.start_date or "—" }} → {{ sprint.end_date or "—" }}</p>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% if next_state %}
+  <form method="post" action="/sprints/{{ sprint.id }}/state">
+    <button type="submit">Move to {{ next_state }}</button>
+  </form>
+{% else %}
+  <p>This sprint is closed. Its requirements can no longer be changed.</p>
+{% endif %}
+
+<div class="card">
+  <h2>Requirements in this sprint</h2>
+  {% if requirements %}
+    <table>
+      <thead><tr><th>Epic</th><th>Requirement</th><th></th></tr></thead>
+      <tbody>
+      {% for r in requirements %}
+        <tr>
+          <td>{{ r.epic_title }}</td>
+          <td>{{ r.title }}</td>
+          <td>
+            {% if next_state %}
+            <form method="post" action="/sprints/{{ sprint.id }}/requirements/{{ r.id }}/remove">
+              <button type="submit">Remove</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No requirements in this sprint yet.</p>
+  {% endif %}
+</div>
+
+{% if next_state %}
+<div class="card">
+  <h2>Add a requirement</h2>
+  {% if available %}
+    <form method="post" action="/sprints/{{ sprint.id }}/requirements">
+      <label for="requirement_id">Requirement</label>
+      <select id="requirement_id" name="requirement_id">
+        {% for r in available %}
+          <option value="{{ r.id }}">{{ r.epic_title }} · {{ r.title }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Add to sprint</button>
+    </form>
+  {% else %}
+    <p>Every requirement of this project is already in the sprint, or the project has none yet.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

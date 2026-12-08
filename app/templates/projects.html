@@ -22,13 +22,14 @@
     <h2>All projects</h2>
     {% if projects %}
       <table>
-        <thead><tr><th>Name</th><th>Description</th><th>Created</th></tr></thead>
+        <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
         <tbody>
         {% for p in projects %}
           <tr>
             <td>{{ p.name }}</td>
             <td>{{ p.description }}</td>
             <td>{{ p.created_at.strftime("%Y-%m-%d") }}</td>
+            <td><a href="/projects/{{ p.id }}/sprints">Sprints</a></td>
           </tr>
         {% endfor %}
         </tbody>
