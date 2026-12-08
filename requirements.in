@@ -1,0 +1,7 @@
+# Direct runtime dependencies. After editing, re-pin requirements.txt:
+#   uv pip compile requirements.in --python-version 3.12 -o requirements.txt
+fastapi
+uvicorn
+jinja2
+python-multipart
+psycopg[binary]

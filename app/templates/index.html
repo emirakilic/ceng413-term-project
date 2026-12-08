@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h1>Requirement, sprint and test tracker</h1>
+<p>Track a project from its epics and requirements to test cases, sprints and live test results.</p>
+
+<div class="card">
+  <h2>System status</h2>
+  <p>Database:
+    {% if not db_configured %}
+      <span class="badge not_run">not configured</span>
+    {% elif db_ok %}
+      <span class="badge passed">connected</span>
+    {% else %}
+      <span class="badge failed">unreachable</span>
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <h2>Start</h2>
+  <p><a href="/projects">Go to projects</a></p>
+</div>
+{% endblock %}

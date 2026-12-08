@@ -1,0 +1,10 @@
+# Tools for tests and the pipeline (not shipped in the image). Re-pin with:
+#   uv pip compile requirements-dev.in --python-version 3.12 -o requirements-dev.txt
+-c requirements.txt
+pytest
+pytest-cov
+httpx2
+ruff
+bandit
+detect-secrets
+pip-audit

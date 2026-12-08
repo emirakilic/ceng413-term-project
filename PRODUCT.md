@@ -1,0 +1,37 @@
+# Product
+
+> Team-owned product intent. Written in the vibe-coder's language.
+> Agents: record business rules the vibe-coder states in chat here (their words), and
+> update the matching `docs/FEATURES.md` row in the same change-set.
+
+## What this is
+
+Yazılım ekiplerinin gereksinimlerini, sprintlerini ve testlerini takip ettiği bir web uygulaması.
+Yönetici proje ve epic'leri açar, analist gereksinimleri ve kabul kriterlerini yazar, QA test
+case'leri ve adımlarını yazıp çalıştırır. Bir adımın sonucu girildiği anda testin, gereksinimin
+ve sprintin durumu yeniden hesaplanır.
+
+## Who it is for
+
+- **Manager / PM:** proje, epic ve sprint açar; gereksinimleri sprintlere koyar.
+- **Business analyst:** epic'lerin altına fonksiyonel gereksinim ve kabul kriteri yazar.
+- **QA analyst:** gereksinimlere bağlı test case ve adım yazar, testi çalıştırıp sonuç girer.
+
+## Rules (agreed with the vibe-coder)
+
+- **İzlenebilirlik:** epic → gereksinim → test case → adım → sonuç.
+- **Test durumu:** herhangi bir adım kaldıysa test kaldı; tüm adımlar geçtiyse test geçti.
+- **Gereksinim durumu:** tüm testleri geçtiyse "verified"; herhangi bir testi kaldıysa "failed";
+  bazı testleri henüz çalışmadıysa "waiting for tests".
+- **Durum saklanmaz:** her zaman adım sonuçlarından hesaplanır (`app/status.py`).
+- **Açık durumlar (öneri, ekip onayı bekliyor):**
+  - Adımı olmayan ya da adımları henüz girilmemiş test → "not run".
+  - Bir test kaldı, diğeri hiç çalışmadı → gereksinim "failed" (kırmızı öncelikli).
+  - Hiç testi olmayan gereksinim → "no tests" (verified sayılmaz).
+- **Geçmiş:** her test çalıştırması ayrı kaydedilir; durum en son çalıştırmaya göre hesaplanır.
+
+## Out of scope (for now)
+
+- Giriş ve rol bazlı yetki (opsiyonel; zorunlu kısım bitince).
+- Kanıt dosyası yükleme (opsiyonel).
+- AI özellikleri (opsiyonel).

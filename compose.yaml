@@ -1,0 +1,30 @@
+# Local development only (VibeHub runs the app and Postgres for you in the cloud).
+#   docker compose up --build      -> app on http://localhost:8080
+# The local database accepts connections without a password ("trust"), so no
+# password is written anywhere. Never use this setting outside your own laptop.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://postgres@db:5432/postgres
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

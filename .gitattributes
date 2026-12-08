@@ -1,0 +1,8 @@
+# Force LF so Windows core.autocrlf checkouts do not break Alpine/Debian
+# `sh` when Dockerfiles run seeded scripts (e.g. node-alpine-harden.sh):
+# CRLF turns `set -eu` into `set -eu\r` → "set: illegal option -".
+# VibeHub CI clones on Linux and would never see the failure.
+*.sh text eol=lf
+*.bash text eol=lf
+Dockerfile text eol=lf
+**/Dockerfile text eol=lf

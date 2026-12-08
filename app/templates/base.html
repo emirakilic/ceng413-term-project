@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tracker{% endblock %} · CENG413</title>
+  <style>
+    :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --accent:#1f4fd1;
+            --ok:#12805c; --bad:#c4321c; --wait:#a36a00; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:#fff; border-bottom:1px solid var(--line); }
+    header .wrap { display:flex; gap:1.5rem; align-items:center; }
+    header strong { font-size:1.05rem; }
+    nav a { color:var(--muted); text-decoration:none; margin-right:1rem; }
+    nav a:hover { color:var(--accent); }
+    .wrap { max-width:960px; margin:0 auto; padding:1rem 1.25rem; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; margin:1rem 0; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:.5rem; border-bottom:1px solid var(--line); }
+    label { display:block; margin:.5rem 0 .25rem; font-weight:600; }
+    input, textarea, select { width:100%; padding:.5rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
+    button { margin-top:.75rem; padding:.5rem 1rem; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+    .error { color:var(--bad); }
+    .badge { display:inline-block; padding:.1rem .5rem; border-radius:999px; font-size:.8rem; font-weight:600; }
+    .passed, .verified { background:#e3f4ec; color:var(--ok); }
+    .failed { background:#fbe7e3; color:var(--bad); }
+    .not_run, .waiting_for_tests, .no_tests { background:#fdf3dc; color:var(--wait); }
+    footer { color:var(--muted); font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <strong>Tracker</strong>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/projects">Projects</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="wrap">CENG413 term project · requirements, sprints and tests</footer>
+</body>
+</html>

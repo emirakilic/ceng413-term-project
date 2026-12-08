@@ -1,0 +1,42 @@
+# VibeHub vibe-coder starter — adjust for your stack.
+# Platform injects VK_*, DATABASE_URL, REDIS_URL, MINIO_* at deploy time — never commit secrets.
+
+.env
+.env.*
+!.env.example
+.local.env
+*.local.env
+
+.DS_Store
+*.swp
+*.log
+
+# Go
+bin/
+
+# .NET
+bin/
+obj/
+
+# Node — never npm install / next build inside sample skillset dirs (go:embed + seed).
+node_modules/
+dist/
+.next/
+.turbo/
+.pnpm-store/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# Java
+target/
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml

@@ -1,0 +1,56 @@
+# Quality gate on every push and pull request: the same stages as scripts/pipeline.sh.
+# A Postgres service runs next to the tests so the database tests run too.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust  # throwaway CI database, no password needed
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint
+        run: bash scripts/pipeline.sh lint
+      - name: Test (with coverage gate)
+        run: bash scripts/pipeline.sh test
+      - name: SAST
+        run: bash scripts/pipeline.sh sast
+      - name: Secret scan
+        run: bash scripts/pipeline.sh secrets
+      - name: Dependency scan
+        run: bash scripts/pipeline.sh deps
+      - name: Dockerfile rules
+        run: bash scripts/pipeline.sh docker
+
+  build:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t tracker:${{ github.sha }} .

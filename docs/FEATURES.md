@@ -1,0 +1,20 @@
+# Features
+
+> Thin capability index for agents — **one line per capability**.
+> New or changed capability → add/update one row in the same change-set as the code.
+> `ssot` = the code path that is the source of truth (not a doc essay).
+> Summaries may use the product language; ids, headers and status values stay English.
+
+| id | status | summary | path | depends_on | conflicts_with | ssot |
+|----|--------|---------|------|------------|----------------|------|
+| HEALTH | shipped | `/healthz` (canlılık), `/readyz` (veritabanı cevap veriyor mu) | `app/main.py` | — | — | `app/main.py` |
+| STATUS | shipped | Adım sonuçlarından test ve gereksinim durumu hesaplama | `app/status.py` | — | — | `app/status.py` |
+| FR-01..04 | wip | Proje (listele, oluştur yapıldı; düzenle, arşivle) ve öncelikli epic'ler | `app/routers/projects.py`, `app/routers/epics.py` | — | — | `app/schema.sql` |
+| FR-05..08 | planned | Gereksinim oluştur, düzenle, filtrele, bağlı testleri gör | `app/routers/requirements.py` | FR-01..04 | — | `app/schema.sql` |
+| FR-09..13 | planned | Test case: gereksinime bağla, sıralı adımlar, kopyala | `app/routers/test_cases.py` | FR-05..08 | — | `app/schema.sql` |
+| FR-14..17 | planned | Sprint oluştur, gereksinim ekle/çıkar, sprint durumları | `app/routers/sprints.py` | FR-05..08 | — | `app/schema.sql` |
+| FR-18..24 | planned | Adım sonucu gir, türetilmiş durumlar, sprint panosu, geçmiş | `app/routers/runs.py`, `app/routers/board.py` | STATUS, FR-09..17 | — | `app/status.py` |
+
+## Status values
+
+`planned` · `wip` · `shipped` · `deprecated`
