@@ -11,6 +11,7 @@ WORKDIR /app
 # Apply OS security updates so the VibeHub image scan stays clean, then add a non-root user.
 COPY scripts/debian-apt-upgrade.sh /tmp/debian-apt-upgrade.sh
 RUN sh /tmp/debian-apt-upgrade.sh && rm /tmp/debian-apt-upgrade.sh \
+ && python -m pip uninstall --yes pip \
  && useradd --system --uid 10001 --no-create-home appuser
 COPY --from=builder /install /usr/local
 COPY app ./app
