@@ -70,7 +70,7 @@ def projects_create(
 
 
 @router.get("/{project_id}", response_class=HTMLResponse)
-def project_detail(request: Request, project_id: int) -> HTMLResponse:
+def project_detail(request: Request, project_id: int, error: str = "") -> HTMLResponse:
     if not db.is_configured():
         raise HTTPException(status_code=503, detail="Database is not configured")
 
@@ -90,5 +90,5 @@ def project_detail(request: Request, project_id: int) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "project_detail.html",
-        {"project": project, "epics": epics},
+        {"project": project, "epics": epics, "error": error},
     )

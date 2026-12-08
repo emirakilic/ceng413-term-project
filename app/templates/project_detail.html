@@ -10,6 +10,24 @@
 
 <div class="card">
   <h2>Epics</h2>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/projects/{{ project.id }}/epics">
+    <label for="title">Title</label>
+    <input id="title" name="title" required>
+
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="3"></textarea>
+
+    <label for="priority">Priority</label>
+    <select id="priority" name="priority">
+      <option value="low">Low</option>
+      <option value="medium" selected>Medium</option>
+      <option value="high">High</option>
+      <option value="critical">Critical</option>
+    </select>
+
+    <button type="submit">Create epic</button>
+  </form>
   {% if epics %}
     <ul>
       {% for epic in epics %}
