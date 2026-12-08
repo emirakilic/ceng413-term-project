@@ -83,7 +83,7 @@ def project_detail(request: Request, project_id: int, error: str = "") -> HTMLRe
             raise HTTPException(status_code=404, detail="Project not found")
 
         epics = conn.execute(
-            "SELECT title, priority FROM epics WHERE project_id = %s ORDER BY id",
+            "SELECT id, title, priority FROM epics WHERE project_id = %s ORDER BY id",
             (project_id,),
         ).fetchall()
 

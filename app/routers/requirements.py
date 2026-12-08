@@ -1,0 +1,65 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+from app import db
+from app.templating import templates
+
+router = APIRouter(prefix="/epics", tags=["requirements"])
+
+
+def get_epic(conn, epic_id: int) -> dict:
+    epic = conn.execute(
+        "SELECT id, project_id, title, description FROM epics WHERE id = %s",
+        (epic_id,),
+    ).fetchone()
+    if epic is None:
+        raise HTTPException(status_code=404, detail="Epic not found")
+    return epic
+
+
+@router.get("/{epic_id}", response_class=HTMLResponse)
+def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        epic = get_epic(conn, epic_id)
+        requirements = conn.execute(
+            "SELECT title, description, acceptance_criteria FROM requirements WHERE epic_id = %s ORDER BY id",
+            (epic_id,),
+        ).fetchall()
+
+    return templates.TemplateResponse(
+        request,
+        "epic_detail.html",
+        {"epic": epic, "requirements": requirements, "error": error},
+    )
+
+
+@router.post("/{epic_id}/requirements")
+def create_requirement(
+    epic_id: int,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+    acceptance_criteria: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    detail_url = f"/epics/{epic_id}"
+    title = title.strip()
+
+    with db.connect() as conn:
+        get_epic(conn, epic_id)
+        if not title:
+            return RedirectResponse(f"{detail_url}?error=Title+is+required", status_code=303)
+
+        conn.execute(
+            "INSERT INTO requirements (epic_id, title, description, acceptance_criteria) "
+            "VALUES (%s, %s, %s, %s)",
+            (epic_id, title, description.strip(), acceptance_criteria.strip()),
+        )
+
+    return RedirectResponse(detail_url, status_code=303)

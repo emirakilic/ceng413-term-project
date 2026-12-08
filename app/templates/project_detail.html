@@ -31,7 +31,10 @@
   {% if epics %}
     <ul>
       {% for epic in epics %}
-        <li>{{ epic.title }} <span class="badge planned">{{ epic.priority }}</span></li>
+       <li>
+  <a href="/epics/{{ epic.id }}">{{ epic.title }}</a>
+  <span class="badge planned">{{ epic.priority }}</span>
+</li>
       {% endfor %}
     </ul>
   {% else %}
