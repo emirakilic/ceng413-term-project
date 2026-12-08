@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<p><a href="/projects">Back to projects</a></p>
+
+<h1>{{ project.name }}</h1>
+{% if project.description %}
+  <p>{{ project.description }}</p>
+{% endif %}
+
+<div class="card">
+  <h2>Epics</h2>
+  {% if epics %}
+    <ul>
+      {% for epic in epics %}
+        <li>{{ epic.title }} <span class="badge planned">{{ epic.priority }}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No epics yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
