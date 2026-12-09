@@ -55,6 +55,8 @@ def create_requirement(
         get_epic(conn, epic_id)
         if not title:
             return RedirectResponse(f"{detail_url}?error=Title+is+required", status_code=303)
+        if len(title) > 120:
+            return RedirectResponse(f"{detail_url}?error=Title+is+too+long", status_code=303)
 
         conn.execute(
             "INSERT INTO requirements (epic_id, title, description, acceptance_criteria) "

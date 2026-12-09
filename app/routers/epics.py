@@ -28,6 +28,8 @@ def create_epic(
             raise HTTPException(status_code=404, detail="Project not found")
         if not title:
             return RedirectResponse(f"{detail_url}?error=Title+is+required", status_code=303)
+        if len(title) > 120:
+            return RedirectResponse(f"{detail_url}?error=Title+is+too+long", status_code=303)
         if priority not in PRIORITIES:
             return RedirectResponse(f"{detail_url}?error=Invalid+priority", status_code=303)
 

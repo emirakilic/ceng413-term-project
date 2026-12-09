@@ -30,6 +30,7 @@ def test_create_epic_shows_it_on_project_detail(client, clean_db):
     [
         ("   ", "medium", "Title is required"),
         ("Payments", "urgent", "Invalid priority"),
+        ("x" * 121, "medium", "Title is too long"),
     ],
 )
 def test_invalid_epic_is_not_saved(client, clean_db, title, priority, message):
@@ -47,3 +48,20 @@ def test_invalid_epic_is_not_saved(client, clean_db, title, priority, message):
             "SELECT count(*) AS total FROM epics WHERE project_id = %s", (project_id,)
         ).fetchone()
     assert count["total"] == 0
+
+
+def test_html_in_epic_title_is_escaped(client, clean_db):
+    project_id = create_project("Mobile banking", "Demo")
+    title = "<strong>Payments</strong>"
+
+    response = client.post(
+        f"/projects/{project_id}/epics",
+        data={"title": title, "priority": "medium"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+    page = client.get(f"/projects/{project_id}")
+    assert page.status_code == 200
+    assert "&lt;strong&gt;Payments&lt;/strong&gt;" in page.text
+    assert title not in page.text

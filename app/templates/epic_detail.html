@@ -10,7 +10,7 @@
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post" action="/epics/{{ epic.id }}/requirements">
     <label for="title">Title</label>
-    <input id="title" name="title" required>
+    <input id="title" name="title" maxlength="120" required>
 
     <label for="description">Description</label>
     <textarea id="description" name="description" rows="3"></textarea>
