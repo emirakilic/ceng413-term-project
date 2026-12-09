@@ -43,3 +43,45 @@ def test_readyz_with_database(client, clean_db):
     r = client.get("/readyz")
     assert r.status_code == 200
     assert r.json()["database"] == "ok"
+
+
+def test_project_detail_shows_only_its_epics(client, clean_db):
+    client.post("/projects", data={"name": "Mobile banking", "description": "Demo"})
+    client.post("/projects", data={"name": "Other project"})
+
+    with db.connect() as conn:
+        project_id = conn.execute("SELECT id FROM projects WHERE name = %s", ("Mobile banking",)).fetchone()[
+            "id"
+        ]
+        other_id = conn.execute("SELECT id FROM projects WHERE name = %s", ("Other project",)).fetchone()[
+            "id"
+        ]
+        conn.execute(
+            "INSERT INTO epics (project_id, title, priority) VALUES (%s, %s, %s)",
+            (project_id, "Payments", "high"),
+        )
+        conn.execute(
+            "INSERT INTO epics (project_id, title) VALUES (%s, %s)",
+            (other_id, "Unrelated epic"),
+        )
+
+    listing = client.get("/projects")
+    assert f'href="/projects/{project_id}"' in listing.text
+
+    page = client.get(f"/projects/{project_id}")
+    assert page.status_code == 200
+    assert "Mobile banking" in page.text
+    assert "Demo" in page.text
+    assert "Payments" in page.text
+    assert ">high</span>" in page.text
+    assert "Unrelated epic" not in page.text
+
+
+def test_project_detail_returns_404_for_missing_project(client, clean_db):
+    page = client.get("/projects/1")
+    assert page.status_code == 404
+
+
+def test_project_detail_without_database(client, no_db):
+    page = client.get("/projects/1")
+    assert page.status_code == 503

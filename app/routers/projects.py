@@ -16,7 +16,7 @@ Then add `app.include_router(...)` in app/main.py and a link in base.html.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
@@ -67,3 +67,28 @@ def projects_create(
         return RedirectResponse("/projects?error=Name+is+too+long", status_code=303)
     create_project(name, description.strip())
     return RedirectResponse("/projects", status_code=303)
+
+
+@router.get("/{project_id}", response_class=HTMLResponse)
+def project_detail(request: Request, project_id: int, error: str = "") -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        project = conn.execute(
+            "SELECT id, name, description FROM projects WHERE id = %s",
+            (project_id,),
+        ).fetchone()
+        if project is None:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        epics = conn.execute(
+            "SELECT id, title, priority FROM epics WHERE project_id = %s ORDER BY id",
+            (project_id,),
+        ).fetchall()
+
+    return templates.TemplateResponse(
+        request,
+        "project_detail.html",
+        {"project": project, "epics": epics, "error": error},
+    )
