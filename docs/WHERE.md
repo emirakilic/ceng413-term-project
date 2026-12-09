@@ -27,6 +27,8 @@
 | Database | `app/db.py`, `app/schema.sql` | Per-call connections from `DATABASE_URL` |
 | Status logic | `app/status.py` | Pure functions, no DB |
 | Status from DB | `app/status_queries.py` | Takes an open connection; latest run counts |
+| Sprint board, test history | `app/routers/board.py` | Reads statuses from `status_queries.py`; no writes |
+| Test data helpers | `tests/factories.py` | Insert test cases, steps, runs and results directly |
 | Pages | `app/templates/` | Jinja2, auto-escaped |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
 | Tests | `tests/` | DB tests skip without `DATABASE_URL` |

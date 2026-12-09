@@ -29,6 +29,19 @@
     .planned { background:#eef1f6; color:var(--muted); }
     .active { background:#e6edfb; color:var(--accent); }
     .closed { background:#eceff3; color:var(--ink); }
+    .board { display:grid; grid-template-columns:repeat(4, 1fr); gap:1rem; align-items:start; }
+    .column h2 { font-size:1rem; }
+    .column .count { color:var(--muted); font-weight:400; }
+    .board-card { margin:.5rem 0; padding:.75rem; border-left:4px solid var(--line); }
+    .board-card p { margin:.2rem 0; }
+    .board-card .epic { color:var(--muted); font-size:.85rem; }
+    .board-card ul { margin:.5rem 0 0; padding-left:1rem; font-size:.9rem; }
+    .failed-card { border-left-color:var(--bad); }
+    .waiting_for_tests-card, .no_tests-card { border-left-color:var(--wait); }
+    .verified-card { border-left-color:var(--ok); }
+    .progress { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+    .progress div { height:100%; background:var(--ok); }
+    @media (max-width: 760px) { .board { grid-template-columns:1fr; } }
     footer { color:var(--muted); font-size:.85rem; }
   </style>
 </head>

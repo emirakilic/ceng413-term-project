@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Board · {{ sprint.name }}{% endblock %}
+{% block content %}
+<p>
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ sprint.project_id }}/sprints">{{ sprint.project_name }} sprints</a> /
+  <a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a> / Board
+</p>
+<h1>{{ sprint.name }} board <span class="badge {{ sprint.state }}">{{ sprint.state }}</span></h1>
+
+<div class="card">
+  <p>
+    <strong>{{ summary.verified_percent }}% verified</strong>
+    · {{ summary.total }} requirement{{ "" if summary.total == 1 else "s" }}
+    · <span class="badge failed">{{ summary.counts.failed }} failed</span>
+    <span class="badge waiting_for_tests">{{ summary.counts.waiting_for_tests }} waiting</span>
+    <span class="badge no_tests">{{ summary.counts.no_tests }} no tests</span>
+    <span class="badge verified">{{ summary.counts.verified }} verified</span>
+  </p>
+  <div class="progress"><div style="width: {{ summary.verified_percent }}%"></div></div>
+</div>
+
+{% if summary.total == 0 %}
+  <p>This sprint has no requirements yet. <a href="/sprints/{{ sprint.id }}">Add some</a>.</p>
+{% else %}
+  <div class="board">
+    {% for column in columns %}
+      <section class="column">
+        <h2>{{ column.label }} <span class="count">{{ column["items"] | length }}</span></h2>
+        {% for r in column["items"] %}
+          <div class="card board-card {{ r.status }}-card">
+            <p class="epic">{{ r.epic_title }}</p>
+            <p><strong>{{ r.title }}</strong></p>
+            {% if r.tests %}
+              <ul>
+                {% for t in r.tests %}
+                  <li>
+                    <span class="badge {{ t.status }}">{{ t.status | replace("_", " ") }}</span>
+                    <a href="/tests/{{ t.id }}/history">{{ t.title }}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

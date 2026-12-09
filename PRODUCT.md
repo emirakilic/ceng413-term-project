@@ -33,6 +33,8 @@ ve sprintin durumu yeniden hesaplanır.
 - **Sprint:** adı zorunlu; tarihler isteğe bağlı ama bitiş başlangıçtan önce olamaz.
 - **Sprint durumu:** sadece ileri gider: planned → active → closed. Kapanan sprint değiştirilemez (gereksinim eklenmez, çıkarılmaz).
 - **Sprint kapsamı:** bir sprinte sadece kendi projesinin gereksinimleri eklenebilir.
+- **Sprint panosu:** sprintteki her gereksinim durumuna göre dört sütundan birinde görünür: Failed, Waiting for tests, No tests, Verified. Üstte özet sayılar ve doğrulanmış (verified) oranı vardır.
+- **Test geçmişi:** bir testin bütün çalıştırmaları en yeniden eskiye, her birinin kendi durumuyla listelenir.
 
 ## Out of scope (for now)
 

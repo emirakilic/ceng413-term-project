@@ -17,7 +17,8 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
-from app.status_queries import requirement_status_for
+from app.status import requirement_status
+from app.status_queries import linked_tests
 from app.templating import templates
 
 router = APIRouter(tags=["sprints"])
@@ -123,6 +124,16 @@ def available_requirements(sprint_id: int, project_id: int) -> list[dict]:
         ).fetchall()
 
 
+def requirements_with_status(sprint_id: int) -> list[dict]:
+    """The sprint's requirements, each with its status and its linked tests (sprint page and board)."""
+    requirements = sprint_requirements(sprint_id)
+    with db.connect() as conn:
+        for r in requirements:
+            r["tests"] = linked_tests(conn, r["id"])
+            r["status"] = requirement_status(t["status"] for t in r["tests"])
+    return requirements
+
+
 def requirement_project(requirement_id: int) -> int | None:
     with db.connect() as conn:
         row = conn.execute(
@@ -181,10 +192,7 @@ def sprints_create(
 def sprint_page(request: Request, sprint_id: int, error: str = "") -> HTMLResponse:
     require_db()
     sprint = get_sprint(sprint_id)
-    requirements = sprint_requirements(sprint_id)
-    with db.connect() as conn:
-        for r in requirements:
-            r["status"] = requirement_status_for(conn, r["id"])
+    requirements = requirements_with_status(sprint_id)
     return templates.TemplateResponse(
         request,
         "sprint_detail.html",
