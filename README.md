@@ -45,7 +45,7 @@ Without Docker for the app (database still in Docker):
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt -r requirements-dev.txt
+python -m pip install -r requirements.txt -r requirements-dev.txt
 docker compose up -d db
 export DATABASE_URL=postgresql://postgres@localhost:5432/postgres   # Windows PowerShell: $env:DATABASE_URL="..."
 uvicorn app.main:app --reload --port 8080

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sprints · {{ project.name }}{% endblock %}
+{% block content %}
+<p><a href="/projects">Projects</a> / {{ project.name }}</p>
+<h1>Sprints</h1>
+
+<div class="card">
+  <h2>New sprint</h2>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/projects/{{ project.id }}/sprints">
+    <label for="name">Name</label>
+    <input id="name" name="name" maxlength="120" required>
+    <label for="start_date">Start date</label>
+    <input id="start_date" name="start_date" type="date">
+    <label for="end_date">End date</label>
+    <input id="end_date" name="end_date" type="date">
+    <button type="submit">Create sprint</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>All sprints</h2>
+  {% if sprints %}
+    <table>
+      <thead><tr><th>Name</th><th>Dates</th><th>State</th><th>Requirements</th></tr></thead>
+      <tbody>
+      {% for s in sprints %}
+        <tr>
+          <td><a href="/sprints/{{ s.id }}">{{ s.name }}</a></td>
+          <td>{{ s.start_date or "—" }} → {{ s.end_date or "—" }}</td>
+          <td><span class="badge {{ s.state }}">{{ s.state }}</span></td>
+          <td>{{ s.requirement_count }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No sprints yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
