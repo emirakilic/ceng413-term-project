@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ test_case.title }}{% endblock %}
+{% block content %}
+<p>
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ test_case.project_id }}/tests">{{ test_case.project_name }} tests</a> /
+  {{ test_case.title }}
+</p>
+<h1>{{ test_case.title }}</h1>
+{% if test_case.description %}<p>{{ test_case.description }}</p>{% endif %}
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<div class="card">
+  <h2>Steps</h2>
+  {% if steps %}
+    <table>
+      <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th></th></tr></thead>
+      <tbody>
+      {% for s in steps %}
+        <tr>
+          <td>{{ s.position }}</td>
+          <td>{{ s.action }}</td>
+          <td>{{ s.expected }}</td>
+          <td>
+            <div style="display:flex; gap:.25rem">
+              {% if not loop.first %}
+              <form method="post" action="/steps/{{ s.id }}/up"><button type="submit" title="Move up">↑</button></form>
+              {% endif %}
+              {% if not loop.last %}
+              <form method="post" action="/steps/{{ s.id }}/down"><button type="submit" title="Move down">↓</button></form>
+              {% endif %}
+              <form method="post" action="/steps/{{ s.id }}/delete"><button type="submit">Delete</button></form>
+            </div>
+            <details>
+              <summary>Edit</summary>
+              <form method="post" action="/steps/{{ s.id }}/edit">
+                <label for="action-{{ s.id }}">Action</label>
+                <textarea id="action-{{ s.id }}" name="action" rows="2" required>{{ s.action }}</textarea>
+                <label for="expected-{{ s.id }}">Expected result</label>
+                <textarea id="expected-{{ s.id }}" name="expected" rows="2">{{ s.expected }}</textarea>
+                <button type="submit">Save</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No steps yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Add a step</h2>
+  <form method="post" action="/tests/{{ test_case.id }}/steps">
+    <label for="action">Action</label>
+    <textarea id="action" name="action" rows="2" required></textarea>
+    <label for="expected">Expected result</label>
+    <textarea id="expected" name="expected" rows="2"></textarea>
+    <button type="submit">Add step</button>
+  </form>
+</div>
+{% endblock %}
