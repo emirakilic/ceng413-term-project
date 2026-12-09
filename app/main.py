@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 
 from app import db
-from app.routers import projects, sprints
+from app.routers import epics, projects, requirements, sprints
 from app.templating import templates
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -72,3 +72,5 @@ def home(request: Request) -> HTMLResponse:
 
 app.include_router(projects.router)
 app.include_router(sprints.router)
+app.include_router(epics.router)
+app.include_router(requirements.router)
