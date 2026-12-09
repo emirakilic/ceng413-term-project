@@ -29,6 +29,7 @@ ve sprintin durumu yeniden hesaplanır.
   - Bir test kaldı, diğeri hiç çalışmadı → gereksinim "failed" (kırmızı öncelikli).
   - Hiç testi olmayan gereksinim → "no tests" (verified sayılmaz).
 - **Geçmiş:** her test çalıştırması ayrı kaydedilir; durum en son çalıştırmaya göre hesaplanır.
+- **Hiç çalışmamış test** → "not run". En son çalıştırmada sonucu girilmemiş adım (sonradan eklenen adım dahil) "not run" sayılır.
 - **Sprint:** adı zorunlu; tarihler isteğe bağlı ama bitiş başlangıçtan önce olamaz.
 - **Sprint durumu:** sadece ileri gider: planned → active → closed. Kapanan sprint değiştirilemez (gereksinim eklenmez, çıkarılmaz).
 - **Sprint kapsamı:** bir sprinte sadece kendi projesinin gereksinimleri eklenebilir.

@@ -23,12 +23,13 @@
   <h2>Requirements in this sprint</h2>
   {% if requirements %}
     <table>
-      <thead><tr><th>Epic</th><th>Requirement</th><th></th></tr></thead>
+      <thead><tr><th>Epic</th><th>Requirement</th><th>Status</th><th></th></tr></thead>
       <tbody>
       {% for r in requirements %}
         <tr>
           <td>{{ r.epic_title }}</td>
           <td>{{ r.title }}</td>
+          <td><span class="badge {{ r.status }}">{{ r.status | replace("_", " ") }}</span></td>
           <td>
             {% if next_state %}
             <form method="post" action="/sprints/{{ sprint.id }}/requirements/{{ r.id }}/remove">

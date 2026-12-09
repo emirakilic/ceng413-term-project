@@ -8,7 +8,7 @@
 | id | status | summary | path | depends_on | conflicts_with | ssot |
 |----|--------|---------|------|------------|----------------|------|
 | HEALTH | shipped | `/healthz` (canlılık), `/readyz` (veritabanı cevap veriyor mu) | `app/main.py` | — | — | `app/main.py` |
-| STATUS | shipped | Adım sonuçlarından test ve gereksinim durumu hesaplama | `app/status.py` | — | — | `app/status.py` |
+| STATUS | shipped | Adım sonuçlarından test ve gereksinim durumu hesaplama; veritabanından toplama `status_queries.py`'de; sprint sayfasında gereksinim durumu | `app/status.py`, `app/status_queries.py` | — | — | `app/status.py` |
 | FR-01..04 | wip |Proje listeleme, oluşturma ve detay sayfası hazır. Proje detayından epic oluşturulabilir ve epic öncelikleri görüntülenebilir. Proje düzenleme, arşivleme ve epic düzenleme bekliyor. | `app/routers/projects.py`, `app/routers/epics.py` | — | — | `app/schema.sql` |
 | FR-05..08 | wip | Gereksinim oluştur, düzenle, filtrele, bağlı testleri gör.  Epic detayından gereksinim oluşturma hazır.| `app/routers/requirements.py` | FR-01..04 | — | `app/schema.sql` |
 | FR-09..13 | wip | Test case (listele, oluştur yapıldı; sıralı adımlar, gereksinime bağla, kopyala) | `app/routers/test_cases.py` | FR-05..08 | — | `app/schema.sql` |
