@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}History · {{ test_case.title }}{% endblock %}
+{% block content %}
+<p>
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ test_case.project_id }}/tests">Test cases</a> /
+  <a href="/tests/{{ test_case.id }}">{{ test_case.title }}</a> / History
+</p>
+<h1>{{ test_case.title }}</h1>
+
+<div class="card">
+  <h2>Runs</h2>
+  {% if runs %}
+    <table>
+      <thead><tr><th>Date</th><th>Status</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for run in runs %}
+        <tr>
+          <td>{{ run.created_at.strftime("%Y-%m-%d %H:%M %Z") }}{% if loop.first %} <small>(latest)</small>{% endif %}</td>
+          <td><span class="badge {{ run.status }}">{{ run.status | replace("_", " ") }}</span></td>
+          <td>{{ run.note }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>This test has not been run yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

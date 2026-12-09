@@ -22,7 +22,7 @@
   <h2>All sprints</h2>
   {% if sprints %}
     <table>
-      <thead><tr><th>Name</th><th>Dates</th><th>State</th><th>Requirements</th></tr></thead>
+      <thead><tr><th>Name</th><th>Dates</th><th>State</th><th>Requirements</th><th></th></tr></thead>
       <tbody>
       {% for s in sprints %}
         <tr>
@@ -30,6 +30,7 @@
           <td>{{ s.start_date or "—" }} → {{ s.end_date or "—" }}</td>
           <td><span class="badge {{ s.state }}">{{ s.state }}</span></td>
           <td>{{ s.requirement_count }}</td>
+          <td><a href="/sprints/{{ s.id }}/board">Board</a></td>
         </tr>
       {% endfor %}
       </tbody>

@@ -7,7 +7,7 @@
   {{ sprint.name }}
 </p>
 <h1>{{ sprint.name }} <span class="badge {{ sprint.state }}">{{ sprint.state }}</span></h1>
-<p>{{ sprint.start_date or "—" }} → {{ sprint.end_date or "—" }}</p>
+<p>{{ sprint.start_date or "—" }} → {{ sprint.end_date or "—" }} · <a href="/sprints/{{ sprint.id }}/board">Open the board</a></p>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 

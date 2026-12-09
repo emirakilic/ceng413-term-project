@@ -33,3 +33,11 @@ def clean_db():
 def no_db(monkeypatch):
     """Run a test as if no database were linked."""
     monkeypatch.delenv("DATABASE_URL", raising=False)
+
+
+@pytest.fixture()
+def project_id(clean_db):
+    """A clean database with one project in it; returns the project id."""
+    with db.connect() as conn:
+        row = conn.execute("INSERT INTO projects (name) VALUES ('Mobile banking') RETURNING id").fetchone()
+    return row["id"]

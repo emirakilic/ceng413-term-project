@@ -7,6 +7,10 @@ This file only gathers the inputs those rules need:
       -> the status of the test's LATEST run
   requirement_status_for(conn, requirement_id)
       -> the status of a requirement, from the statuses of its linked tests
+  run_status(conn, test_case_id, run_id)
+      -> the status of one particular run (the history page uses it)
+  linked_tests(conn, requirement_id)
+      -> the tests linked to a requirement, each with its status
 
 Both take an open connection, so a page that shows many statuses can reuse one:
 
@@ -31,11 +35,8 @@ def latest_run_id(conn, test_case_id: int) -> int | None:
     return row["id"] if row else None
 
 
-def test_case_status(conn, test_case_id: int) -> TestStatus:
-    run_id = latest_run_id(conn, test_case_id)
-    if run_id is None:
-        return TestStatus.NOT_RUN
-
+def run_status(conn, test_case_id: int, run_id: int) -> TestStatus:
+    """Status of one particular run of a test (used for the latest run and for the history)."""
     # One row per step of the test, in order. LEFT JOIN keeps steps that have
     # no result in this run; COALESCE turns their missing result into "not_run".
     rows = conn.execute(
@@ -51,12 +52,33 @@ def test_case_status(conn, test_case_id: int) -> TestStatus:
     return test_status(row["result"] for row in rows)
 
 
+def test_case_status(conn, test_case_id: int) -> TestStatus:
+    """Status of a test = status of its latest run; never run = not_run."""
+    run_id = latest_run_id(conn, test_case_id)
+    if run_id is None:
+        return TestStatus.NOT_RUN
+    return run_status(conn, test_case_id, run_id)
+
+
 test_case_status.__test__ = False  # the name starts with "test_"; this is not a pytest test
 
 
-def requirement_status_for(conn, requirement_id: int) -> RequirementStatus:
+def linked_tests(conn, requirement_id: int) -> list[dict]:
+    """The tests linked to a requirement, each with its current status."""
     rows = conn.execute(
-        "SELECT test_case_id FROM test_case_requirements WHERE requirement_id = %s",
+        """
+        SELECT tc.id, tc.title
+        FROM test_case_requirements tcr
+        JOIN test_cases tc ON tc.id = tcr.test_case_id
+        WHERE tcr.requirement_id = %s
+        ORDER BY tc.title
+        """,
         (requirement_id,),
     ).fetchall()
-    return requirement_status(test_case_status(conn, row["test_case_id"]) for row in rows)
+    for row in rows:
+        row["status"] = test_case_status(conn, row["id"])
+    return rows
+
+
+def requirement_status_for(conn, requirement_id: int) -> RequirementStatus:
+    return requirement_status(t["status"] for t in linked_tests(conn, requirement_id))
