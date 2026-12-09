@@ -29,7 +29,7 @@
             <td>{{ p.name }}</td>
             <td>{{ p.description }}</td>
             <td>{{ p.created_at.strftime("%Y-%m-%d") }}</td>
-            <td><a href="/projects/{{ p.id }}/sprints">Sprints</a></td>
+            <td><a href="/projects/{{ p.id }}/sprints">Sprints</a> · <a href="/projects/{{ p.id }}/tests">Tests</a></td>
           </tr>
         {% endfor %}
         </tbody>

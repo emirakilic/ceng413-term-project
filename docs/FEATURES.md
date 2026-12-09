@@ -11,7 +11,7 @@
 | STATUS | shipped | Adım sonuçlarından test ve gereksinim durumu hesaplama | `app/status.py` | — | — | `app/status.py` |
 | FR-01..04 | wip | Proje (listele, oluştur yapıldı; düzenle, arşivle) ve öncelikli epic'ler | `app/routers/projects.py`, `app/routers/epics.py` | — | — | `app/schema.sql` |
 | FR-05..08 | planned | Gereksinim oluştur, düzenle, filtrele, bağlı testleri gör | `app/routers/requirements.py` | FR-01..04 | — | `app/schema.sql` |
-| FR-09..13 | planned | Test case: gereksinime bağla, sıralı adımlar, kopyala | `app/routers/test_cases.py` | FR-05..08 | — | `app/schema.sql` |
+| FR-09..13 | wip | Test case (listele, oluştur yapıldı; sıralı adımlar, gereksinime bağla, kopyala) | `app/routers/test_cases.py` | FR-05..08 | — | `app/schema.sql` |
 | FR-14..17 | shipped | Sprint oluştur, gereksinim ekle/çıkar, sprint durumları (planned → active → closed) | `app/routers/sprints.py` | FR-05..08 | — | `app/routers/sprints.py` |
 | FR-18..24 | planned | Adım sonucu gir, türetilmiş durumlar, sprint panosu, geçmiş | `app/routers/runs.py`, `app/routers/board.py` | STATUS, FR-09..17 | — | `app/status.py` |
 

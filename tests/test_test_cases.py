@@ -21,6 +21,12 @@ def test_test_cases_page_without_database(client, no_db):
     assert "not configured" in r.text
 
 
+def test_projects_list_links_to_tests(client, clean_db):
+    project_id = make_project()
+    page = client.get("/projects")
+    assert f'href="/projects/{project_id}/tests"' in page.text
+
+
 def test_create_and_list_test_case(client, clean_db):
     project_id = make_project()
     r = client.post(
