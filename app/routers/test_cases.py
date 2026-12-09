@@ -1,10 +1,11 @@
-"""Test cases of a project: list and create (FR-09).
+"""Test cases of a project: list and create (FR-09), detail page and ordered steps (FR-10).
 
 Built with the same pattern as app/routers/projects.py:
 GET shows the page, POST validates the form, writes a row and redirects (303).
 """
 
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -82,3 +83,165 @@ def test_cases_create(
         return RedirectResponse(page + "?error=Title+is+too+long", status_code=303)
     create_test_case(project_id, title, description.strip())
     return RedirectResponse(page, status_code=303)
+
+
+# ---------------------------------------------------------------------------
+# Test detail page and its ordered steps (FR-10)
+#
+# Steps are numbered 1, 2, 3 ... in the "position" column. Every change below
+# keeps those numbers without gaps, so the page can simply sort by position.
+# ---------------------------------------------------------------------------
+
+
+def require_db() -> None:
+    """Pages that write data cannot work without a database: answer 503."""
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+
+def get_test_case(conn, test_case_id: int) -> dict:
+    """The test case with its project name, or 404 when it does not exist."""
+    test_case = conn.execute(
+        "SELECT t.id, t.project_id, t.title, t.description, p.name AS project_name"
+        " FROM test_cases t JOIN projects p ON p.id = t.project_id"
+        " WHERE t.id = %s",
+        (test_case_id,),
+    ).fetchone()
+    if test_case is None:
+        raise HTTPException(status_code=404, detail="Test case not found")
+    return test_case
+
+
+def get_step(conn, step_id: int) -> dict:
+    """One step, or 404 when it does not exist."""
+    step = conn.execute(
+        "SELECT id, test_case_id, position FROM test_steps WHERE id = %s",
+        (step_id,),
+    ).fetchone()
+    if step is None:
+        raise HTTPException(status_code=404, detail="Step not found")
+    return step
+
+
+def back_to_test(test_case_id: int, error: str = "") -> RedirectResponse:
+    """Go back to the test detail page, optionally with an error message."""
+    url = f"/tests/{test_case_id}"
+    if error:
+        url += "?error=" + quote(error)
+    return RedirectResponse(url, status_code=303)
+
+
+@router.get("/tests/{test_case_id}", response_class=HTMLResponse)
+def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTMLResponse:
+    require_db()
+    with db.connect() as conn:
+        test_case = get_test_case(conn, test_case_id)
+        steps = conn.execute(
+            "SELECT id, position, action, expected FROM test_steps WHERE test_case_id = %s ORDER BY position",
+            (test_case_id,),
+        ).fetchall()
+    return templates.TemplateResponse(
+        request,
+        "test_case_detail.html",
+        {"test_case": test_case, "steps": steps, "error": error},
+    )
+
+
+@router.post("/tests/{test_case_id}/steps")
+def step_add(
+    test_case_id: int,
+    action: Annotated[str, Form()] = "",
+    expected: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    require_db()
+    action = action.strip()
+    with db.connect() as conn:
+        get_test_case(conn, test_case_id)
+        if not action:
+            return back_to_test(test_case_id, "Step action is required")
+        # The new step goes to the end: one more than the biggest position (1 if there is none).
+        row = conn.execute(
+            "SELECT COALESCE(MAX(position), 0) + 1 AS next FROM test_steps WHERE test_case_id = %s",
+            (test_case_id,),
+        ).fetchone()
+        conn.execute(
+            "INSERT INTO test_steps (test_case_id, position, action, expected) VALUES (%s, %s, %s, %s)",
+            (test_case_id, row["next"], action, expected.strip()),
+        )
+    return back_to_test(test_case_id)
+
+
+@router.post("/steps/{step_id}/edit")
+def step_edit(
+    step_id: int,
+    action: Annotated[str, Form()] = "",
+    expected: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    require_db()
+    action = action.strip()
+    with db.connect() as conn:
+        step = get_step(conn, step_id)
+        if not action:
+            return back_to_test(step["test_case_id"], "Step action is required")
+        conn.execute(
+            "UPDATE test_steps SET action = %s, expected = %s WHERE id = %s",
+            (action, expected.strip(), step_id),
+        )
+    return back_to_test(step["test_case_id"])
+
+
+@router.post("/steps/{step_id}/delete")
+def step_delete(step_id: int) -> RedirectResponse:
+    require_db()
+    # Both statements run in one connection, so they are saved together (one transaction).
+    with db.connect() as conn:
+        step = get_step(conn, step_id)
+        conn.execute("DELETE FROM test_steps WHERE id = %s", (step_id,))
+        # Close the gap: every step after the deleted one moves up by one.
+        conn.execute(
+            "UPDATE test_steps SET position = position - 1 WHERE test_case_id = %s AND position > %s",
+            (step["test_case_id"], step["position"]),
+        )
+    return back_to_test(step["test_case_id"])
+
+
+def swap_with_neighbour(step_id: int, direction: str) -> RedirectResponse:
+    """Move a step one place up or down by swapping positions with its neighbour.
+
+    "up" looks for the step just before it, "down" for the step just after it.
+    The first step cannot go up and the last step cannot go down: nothing changes then.
+    """
+    require_db()
+    if direction == "up":
+        neighbour_sql = (
+            "SELECT id, position FROM test_steps WHERE test_case_id = %s AND position < %s"
+            " ORDER BY position DESC LIMIT 1"
+        )
+    else:
+        neighbour_sql = (
+            "SELECT id, position FROM test_steps WHERE test_case_id = %s AND position > %s"
+            " ORDER BY position LIMIT 1"
+        )
+    with db.connect() as conn:
+        step = get_step(conn, step_id)
+        neighbour = conn.execute(neighbour_sql, (step["test_case_id"], step["position"])).fetchone()
+        if neighbour is not None:
+            conn.execute(
+                "UPDATE test_steps SET position = %s WHERE id = %s",
+                (neighbour["position"], step["id"]),
+            )
+            conn.execute(
+                "UPDATE test_steps SET position = %s WHERE id = %s",
+                (step["position"], neighbour["id"]),
+            )
+    return back_to_test(step["test_case_id"])
+
+
+@router.post("/steps/{step_id}/up")
+def step_up(step_id: int) -> RedirectResponse:
+    return swap_with_neighbour(step_id, "up")
+
+
+@router.post("/steps/{step_id}/down")
+def step_down(step_id: int) -> RedirectResponse:
+    return swap_with_neighbour(step_id, "down")
