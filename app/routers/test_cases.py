@@ -14,7 +14,7 @@ from app.templating import templates
 
 router = APIRouter(tags=["test cases"])
 
-TITLE_MAX = 200
+TITLE_MAX = 120
 
 
 def get_project(project_id: int) -> dict | None:
@@ -70,6 +70,8 @@ def test_cases_create(
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
 ) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
     if get_project(project_id) is None:
         raise HTTPException(status_code=404)
     page = f"/projects/{project_id}/tests"

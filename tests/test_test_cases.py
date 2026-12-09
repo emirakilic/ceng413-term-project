@@ -21,6 +21,10 @@ def test_test_cases_page_without_database(client, no_db):
     assert "not configured" in r.text
 
 
+def test_create_without_database(client, no_db):
+    assert client.post("/projects/1/tests", data={"title": "x"}).status_code == 503
+
+
 def test_projects_list_links_to_tests(client, clean_db):
     project_id = make_project()
     page = client.get("/projects")
@@ -63,7 +67,7 @@ def test_empty_title_is_rejected(client, clean_db):
 
 def test_too_long_title_is_rejected(client, clean_db):
     project_id = make_project()
-    r = client.post(f"/projects/{project_id}/tests", data={"title": "x" * 201}, follow_redirects=False)
+    r = client.post(f"/projects/{project_id}/tests", data={"title": "x" * 121}, follow_redirects=False)
     assert "error=" in r.headers["location"]
     assert count_test_cases() == 0
 
