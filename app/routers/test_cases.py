@@ -1,4 +1,5 @@
-"""Test cases of a project: list and create (FR-09), detail page and ordered steps (FR-10).
+"""Test cases of a project: list and create (FR-09), detail page and ordered steps (FR-10),
+links to the requirements a test covers (FR-11).
 
 Built with the same pattern as app/routers/projects.py:
 GET shows the page, POST validates the form, writes a row and redirects (303).
@@ -140,10 +141,11 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
             "SELECT id, position, action, expected FROM test_steps WHERE test_case_id = %s ORDER BY position",
             (test_case_id,),
         ).fetchall()
+        requirements = project_requirements(conn, test_case_id, test_case["project_id"])
     return templates.TemplateResponse(
         request,
         "test_case_detail.html",
-        {"test_case": test_case, "steps": steps, "error": error},
+        {"test_case": test_case, "steps": steps, "requirements": requirements, "error": error},
     )
 
 
@@ -245,3 +247,52 @@ def step_up(step_id: int) -> RedirectResponse:
 @router.post("/steps/{step_id}/down")
 def step_down(step_id: int) -> RedirectResponse:
     return swap_with_neighbour(step_id, "down")
+
+
+# ---------------------------------------------------------------------------
+# Link a test case to the requirements it covers (FR-11)
+#
+# The links live in test_case_requirements (one row per test + requirement pair).
+# The detail page shows every requirement of the project with a checkbox;
+# saving the form replaces the test's links with the boxes that are ticked.
+# ---------------------------------------------------------------------------
+
+
+def project_requirements(conn, test_case_id: int, project_id: int) -> list[dict]:
+    """Every requirement of the project, with "linked" = True when this test covers it.
+
+    Requirements belong to epics, and epics belong to the project, hence the JOIN.
+    """
+    return conn.execute(
+        "SELECT r.id, r.title, e.title AS epic_title,"
+        " EXISTS (SELECT 1 FROM test_case_requirements tcr"
+        "         WHERE tcr.test_case_id = %s AND tcr.requirement_id = r.id) AS linked"
+        " FROM requirements r JOIN epics e ON e.id = r.epic_id"
+        " WHERE e.project_id = %s ORDER BY e.id, r.id",
+        (test_case_id, project_id),
+    ).fetchall()
+
+
+@router.post("/tests/{test_case_id}/requirements")
+def test_case_link_requirements(
+    test_case_id: int,
+    requirement_id: Annotated[list[int] | None, Form()] = None,
+) -> RedirectResponse:
+    """Save the ticked checkboxes. No box ticked = the test covers no requirement."""
+    require_db()
+    chosen = set(requirement_id or [])  # a set drops duplicates
+    with db.connect() as conn:
+        test_case = get_test_case(conn, test_case_id)
+        allowed = {r["id"] for r in project_requirements(conn, test_case_id, test_case["project_id"])}
+        # Only requirements of the same project may be linked (someone could send any id by hand).
+        if not chosen <= allowed:
+            return back_to_test(test_case_id, "Requirement is not in this project")
+        # Replace the old links with the new ones. Same connection = one transaction,
+        # so the test is never left with half of its links.
+        conn.execute("DELETE FROM test_case_requirements WHERE test_case_id = %s", (test_case_id,))
+        for rid in sorted(chosen):
+            conn.execute(
+                "INSERT INTO test_case_requirements (test_case_id, requirement_id) VALUES (%s, %s)",
+                (test_case_id, rid),
+            )
+    return back_to_test(test_case_id)

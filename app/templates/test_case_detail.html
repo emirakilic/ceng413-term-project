@@ -8,6 +8,7 @@
 </p>
 <h1>{{ test_case.title }}</h1>
 {% if test_case.description %}<p>{{ test_case.description }}</p>{% endif %}
+<p><a href="/tests/{{ test_case.id }}/history">Run history</a></p>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
@@ -49,6 +50,24 @@
     </table>
   {% else %}
     <p>No steps yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Requirements covered</h2>
+  {% if requirements %}
+    <form method="post" action="/tests/{{ test_case.id }}/requirements">
+      {% for r in requirements %}
+        <label style="font-weight:400">
+          <input type="checkbox" name="requirement_id" value="{{ r.id }}" style="width:auto"
+                 {% if r.linked %}checked{% endif %}>
+          {{ r.epic_title }} · {{ r.title }}
+        </label>
+      {% endfor %}
+      <button type="submit">Save links</button>
+    </form>
+  {% else %}
+    <p>This project has no requirements yet. <a href="/projects/{{ test_case.project_id }}">Add them on the project page</a>.</p>
   {% endif %}
 </div>
 
