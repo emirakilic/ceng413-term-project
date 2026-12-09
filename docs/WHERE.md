@@ -9,7 +9,7 @@
    its own file in `app/routers/`, following the pattern in `app/routers/projects.py`;
    register it in `app/main.py`, add a nav link in `app/templates/base.html`
 2. **HTML** → `app/templates/<area>.html`, extending `base.html`
-3. **Status rules** (passed / failed / verified …) → `app/status.py` only, with tests in `tests/test_status.py`
+3. **Status rules** (passed / failed / verified …) → `app/status.py` only, with tests in `tests/test_status.py`; gathering a test's or requirement's results from the database → `app/status_queries.py` (`test_case_status`, `requirement_status_for`)
 4. **Tables / columns** → `app/schema.sql` (idempotent `CREATE TABLE IF NOT EXISTS`; new columns with `ALTER TABLE … ADD COLUMN IF NOT EXISTS`)
 5. **Probes, start-up, middleware order** → `app/main.py`
 6. **Dependencies** → `requirements.in`, then re-pin `requirements.txt` in the same change
@@ -26,6 +26,7 @@
 | HTTP routes | `app/routers/*.py` | One file per area |
 | Database | `app/db.py`, `app/schema.sql` | Per-call connections from `DATABASE_URL` |
 | Status logic | `app/status.py` | Pure functions, no DB |
+| Status from DB | `app/status_queries.py` | Takes an open connection; latest run counts |
 | Pages | `app/templates/` | Jinja2, auto-escaped |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
 | Tests | `tests/` | DB tests skip without `DATABASE_URL` |
