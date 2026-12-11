@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Edit requirement{% endblock %}
+{% block content %}
+<p><a href="/requirements/{{ requirement.id }}">Back to requirement</a></p>
+
+<div class="card">
+  <h1>Edit requirement</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <form method="post" action="/requirements/{{ requirement.id }}/edit">
+    <label for="title">Title</label>
+    <input id="title" name="title" value="{{ requirement.title }}" maxlength="120" required>
+
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="3">{{ requirement.description }}</textarea>
+
+    <label for="acceptance_criteria">Acceptance criteria</label>
+    <textarea id="acceptance_criteria" name="acceptance_criteria" rows="3">{{ requirement.acceptance_criteria }}</textarea>
+
+    <button type="submit">Save changes</button>
+  </form>
+</div>
+{% endblock %}

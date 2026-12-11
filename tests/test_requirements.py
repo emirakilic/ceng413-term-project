@@ -123,3 +123,89 @@ def test_requirement_detail_returns_404_for_missing_requirement(client, clean_db
 def test_requirement_detail_returns_503_without_database(client, no_db):
     response = client.get("/requirements/1")
     assert response.status_code == 503
+
+
+def test_requirement_edit_prefills_form_and_saves_changes(client, project_and_epic):
+    _, epic_id = project_and_epic
+    with db.connect() as conn:
+        original = conn.execute(
+            "INSERT INTO requirements (epic_id, title, description, acceptance_criteria) "
+            "VALUES (%s, %s, %s, %s) RETURNING id, updated_at",
+            (epic_id, "Old title", "Old description", "Old criteria"),
+        ).fetchone()
+
+    detail_url = f"/requirements/{original['id']}"
+    edit_url = f"{detail_url}/edit"
+    assert f'href="{edit_url}"' in client.get(detail_url).text
+
+    form = client.get(edit_url)
+    assert form.status_code == 200
+    assert 'value="Old title"' in form.text
+    assert "Old description</textarea>" in form.text
+    assert "Old criteria</textarea>" in form.text
+
+    response = client.post(
+        edit_url,
+        data={
+            "title": "New title",
+            "description": "New description",
+            "acceptance_criteria": "New criteria",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == detail_url
+
+    page = client.get(detail_url)
+    assert page.status_code == 200
+    assert "New title" in page.text
+    assert "New description" in page.text
+    assert "New criteria" in page.text
+
+    with db.connect() as conn:
+        updated = conn.execute(
+            "SELECT updated_at FROM requirements WHERE id = %s",
+            (original["id"],),
+        ).fetchone()
+    assert updated["updated_at"] > original["updated_at"]
+
+
+@pytest.mark.parametrize(
+    ("title", "message"),
+    [
+        ("   ", "Title is required"),
+        ("x" * 121, "Title is too long"),
+    ],
+)
+def test_requirement_edit_rejects_invalid_title(client, project_and_epic, title, message):
+    _, epic_id = project_and_epic
+    with db.connect() as conn:
+        requirement_id = conn.execute(
+            "INSERT INTO requirements (epic_id, title) VALUES (%s, %s) RETURNING id",
+            (epic_id, "Old title"),
+        ).fetchone()["id"]
+
+    edit_url = f"/requirements/{requirement_id}/edit"
+    response = client.post(
+        edit_url,
+        data={"title": title},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    form = client.get(response.headers["location"])
+    assert form.status_code == 200
+    assert message in form.text
+    assert 'value="Old title"' in form.text
+
+
+def test_requirement_edit_returns_404_for_missing_requirement(client, clean_db):
+    edit_url = "/requirements/1/edit"
+    assert client.get(edit_url).status_code == 404
+    assert client.post(edit_url, data={"title": "New title"}).status_code == 404
+
+
+def test_requirement_edit_returns_503_without_database(client, no_db):
+    edit_url = "/requirements/1/edit"
+    assert client.get(edit_url).status_code == 503
+    assert client.post(edit_url, data={"title": "New title"}).status_code == 503
