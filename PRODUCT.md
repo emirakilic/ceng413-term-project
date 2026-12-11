@@ -36,6 +36,7 @@ ve sprintin durumu yeniden hesaplanır.
 - **Sprint panosu:** sprintteki her gereksinim durumuna göre dört sütundan birinde görünür: Failed, Waiting for tests, No tests, Verified. Üstte özet sayılar ve doğrulanmış (verified) oranı vardır.
 - **Test geçmişi:** bir testin bütün çalıştırmaları en yeniden eskiye, her birinin kendi durumuyla listelenir.
 - **Test çalıştırma:** "Run this test" yeni bir çalıştırma açar (adımı olmayan test çalıştırılamaz). Her adım için passed / failed / not run ve kanıt notu girilir; boş bırakılan adım "not run" kaydedilir. Geçersiz bir sonuç değeri gelirse hiçbir şey kaydedilmez. Aynı çalıştırma tekrar kaydedilirse sonuçlar güncellenir.
+- **Sadece en son çalıştırma değiştirilebilir:** eski çalıştırmalar geçmiştir ve salt okunurdur; yoksa geçmişteki kırmızı bir sonuç sonradan sessizce yeşile çevrilebilirdi.
 - **Sonucu olan adım silinemez:** silmek eski sonuçları da silerdi ve kalmış bir test sessizce "passed" olabilirdi.
 - **Sonucu olan adımı düzenlemek:** izinli, ama eski sonuçlar artık yeni metne göre okunur. Adımın anlamı değişecekse eskisini düzenlemek yerine yeni adım eklenmeli.
 

@@ -212,3 +212,36 @@ def test_runs_without_database(client, no_db):
     assert client.post("/tests/1/runs").status_code == 503
     assert client.get("/runs/1").status_code == 503
     assert client.post("/runs/1", data={}).status_code == 503
+
+
+# --- only the latest run can be changed (finding from the PR #9 review) -------
+
+
+def test_older_run_cannot_be_changed(client, project_id):
+    test_id = make_test(project_id, steps=1)
+    (step,) = step_ids(test_id)
+    old_run = new_run(client, test_id)
+    save_results(client, old_run, {f"result-{step}": "failed"})
+    new = new_run(client, test_id)
+    save_results(client, new, {f"result-{step}": "passed"})
+
+    # Try to turn the old red result green afterwards.
+    r = save_results(client, old_run, {f"result-{step}": "passed"})
+    assert "error=" in r.headers["location"]
+    assert saved_results(old_run) == ["failed"]  # history unchanged
+    assert 'class="badge failed"' in client.get(f"/runs/{old_run}").text
+
+
+def test_older_run_page_is_read_only(client, project_id):
+    test_id = make_test(project_id, steps=1)
+    old_run = new_run(client, test_id)
+    new = new_run(client, test_id)
+
+    old_page = client.get(f"/runs/{old_run}").text
+    assert "read-only" in old_page
+    assert "Save results" not in old_page
+    assert "disabled" in old_page
+
+    new_page = client.get(f"/runs/{new}").text
+    assert "Save results" in new_page
+    assert "read-only" not in new_page

@@ -5,6 +5,9 @@ GET  /runs/{id}         one row per step: passed / failed / not run, an evidence
                         and the run's status as a badge
 POST /runs/{id}         save the results into step_results
 
+Only the LATEST run of a test can be changed. Older runs are history and read-only,
+otherwise a red result in the past could be quietly turned green.
+
 The status badge comes from app/status_queries.py (which uses app/status.py);
 this file never decides a status itself.
 """
@@ -17,7 +20,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app import db
 from app.routers.test_cases import back_to_test, get_test_case, require_db
 from app.status import StepResult
-from app.status_queries import run_status
+from app.status_queries import latest_run_id, run_status
 from app.templating import templates
 
 router = APIRouter(tags=["test runs"])
@@ -84,10 +87,18 @@ def run_page(request: Request, run_id: int, error: str = "") -> HTMLResponse:
         run = get_run(conn, run_id)
         steps = run_steps(conn, run_id, run["test_case_id"])
         status = run_status(conn, run["test_case_id"], run_id)
+        is_latest = latest_run_id(conn, run["test_case_id"]) == run_id
     return templates.TemplateResponse(
         request,
         "run.html",
-        {"run": run, "steps": steps, "status": status, "results": ALLOWED_RESULTS, "error": error},
+        {
+            "run": run,
+            "steps": steps,
+            "status": status,
+            "is_latest": is_latest,
+            "results": ALLOWED_RESULTS,
+            "error": error,
+        },
     )
 
 
@@ -102,6 +113,9 @@ async def run_save(request: Request, run_id: int) -> RedirectResponse:
     form = await request.form()
     with db.connect() as conn:
         run = get_run(conn, run_id)
+        # An older run is history: refuse to change it.
+        if latest_run_id(conn, run["test_case_id"]) != run_id:
+            return back_to_run(run_id, "Only the latest run can be changed")
         # Only the steps of this run's test are read; any other field in the form is ignored.
         steps = run_steps(conn, run_id, run["test_case_id"])
 
