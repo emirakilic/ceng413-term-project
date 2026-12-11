@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ requirement.title }}{% endblock %}
+{% block content %}
+<p><a href="/epics/{{ requirement.epic_id }}">Back to epic</a></p>
+
+<h1>{{ requirement.title }}</h1>
+<p>Status <span class="badge {{ status }}">{{ status }}</span></p>
+{% if requirement.description %}
+  <p>{{ requirement.description }}</p>
+{% endif %}
+
+<div class="card">
+  <h2>Acceptance criteria</h2>
+  <p>{{ requirement.acceptance_criteria or "No acceptance criteria yet." }}</p>
+</div>
+
+<div class="card">
+  <h2>Linked tests</h2>
+  {% if tests %}
+    <ul>
+      {% for test in tests %}
+        <li>
+          {{ test.title }}
+          <span class="badge {{ test.status }}">{{ test.status }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No linked tests yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

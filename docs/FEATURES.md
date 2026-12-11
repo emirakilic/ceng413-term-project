@@ -9,8 +9,8 @@
 |----|--------|---------|------|------------|----------------|------|
 | HEALTH | shipped | `/healthz` (canlılık), `/readyz` (veritabanı cevap veriyor mu) | `app/main.py` | — | — | `app/main.py` |
 | STATUS | shipped | Adım sonuçlarından test ve gereksinim durumu hesaplama; veritabanından toplama `status_queries.py`'de; sprint sayfasında gereksinim durumu | `app/status.py`, `app/status_queries.py` | — | — | `app/status.py` |
-| FR-01..04 | wip |Proje listeleme, oluşturma ve detay sayfası hazır. Proje detayından epic oluşturulabilir ve epic öncelikleri görüntülenebilir. Proje adı ve açıklaması düzenlenebilir. Proje arşivleme ve epic düzenleme bekliyor. | `app/routers/projects.py`, `app/routers/epics.py` | — | — | `app/schema.sql` |
-| FR-05..08 | wip | Gereksinim oluştur, düzenle, filtrele, bağlı testleri gör.  Epic detayından gereksinim oluşturma hazır.| `app/routers/requirements.py` | FR-01..04 | — | `app/schema.sql` |
+| FR-01..04 | wip | Proje listeleme, oluşturma ve detay sayfası hazır. Proje adı ve açıklaması düzenlenebilir. Proje detayından epic oluşturulabilir ve epic öncelikleri görüntülenebilir. Proje arşivleme ve epic düzenleme bekliyor. | `app/routers/projects.py`, `app/routers/epics.py` | — | — | `app/schema.sql` |
+| FR-05..08 | wip | Epic detayından gereksinim oluşturulabilir. Gereksinim detayında kabul kriteri, bağlı testler ve güncel durum gösterilir. Düzenleme ve filtreleme bekliyor. | `app/routers/requirements.py` | FR-01..04 | — | `app/schema.sql` |
 | FR-09..13 | wip | Test case (listele, oluştur, detay, adım ekle/düzenle/sil/sırala, gereksinime bağla yapıldı; kopyala) | `app/routers/test_cases.py` | FR-05..08 | — | `app/schema.sql` |
 | FR-14..17 | shipped | Sprint oluştur, gereksinim ekle/çıkar, sprint durumları (planned → active → closed) | `app/routers/sprints.py` | FR-05..08 | — | `app/routers/sprints.py` |
 | FR-18..24 | shipped | Test çalıştır (`/tests/{id}/runs`), adım sonucu ve kanıt gir (`/runs/{id}`), durum rozeti; sprint panosu (`/sprints/{id}/board`) ve test geçmişi (`/tests/{id}/history`) | `app/routers/runs.py`, `app/routers/board.py` | STATUS, FR-09..17 | — | `app/status.py` |

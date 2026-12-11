@@ -25,7 +25,7 @@
 <div class="card">
   <h2>Requirements</h2>
   {% for requirement in requirements %}
-    <h3>{{ requirement.title }}</h3>
+    <h3><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></h3>
     {% if requirement.description %}<p>{{ requirement.description }}</p>{% endif %}
     {% if requirement.acceptance_criteria %}
       <p><strong>Acceptance criteria</strong> {{ requirement.acceptance_criteria }}</p>

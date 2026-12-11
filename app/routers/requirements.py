@@ -4,9 +4,10 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
+from app.status_queries import linked_tests, requirement_status_for
 from app.templating import templates
 
-router = APIRouter(prefix="/epics", tags=["requirements"])
+router = APIRouter(tags=["requirements"])
 
 
 def get_epic(conn, epic_id: int) -> dict:
@@ -19,7 +20,7 @@ def get_epic(conn, epic_id: int) -> dict:
     return epic
 
 
-@router.get("/{epic_id}", response_class=HTMLResponse)
+@router.get("/epics/{epic_id}", response_class=HTMLResponse)
 def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse:
     if not db.is_configured():
         raise HTTPException(status_code=503, detail="Database is not configured")
@@ -27,7 +28,8 @@ def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse
     with db.connect() as conn:
         epic = get_epic(conn, epic_id)
         requirements = conn.execute(
-            "SELECT title, description, acceptance_criteria FROM requirements WHERE epic_id = %s ORDER BY id",
+            "SELECT id, title, description, acceptance_criteria "
+            "FROM requirements WHERE epic_id = %s ORDER BY id",
             (epic_id,),
         ).fetchall()
 
@@ -38,7 +40,7 @@ def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse
     )
 
 
-@router.post("/{epic_id}/requirements")
+@router.post("/epics/{epic_id}/requirements")
 def create_requirement(
     epic_id: int,
     title: Annotated[str, Form()] = "",
@@ -65,3 +67,27 @@ def create_requirement(
         )
 
     return RedirectResponse(detail_url, status_code=303)
+
+
+@router.get("/requirements/{requirement_id}", response_class=HTMLResponse)
+def requirement_detail(request: Request, requirement_id: int) -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        requirement = conn.execute(
+            "SELECT id, epic_id, title, description, acceptance_criteria FROM requirements WHERE id = %s",
+            (requirement_id,),
+        ).fetchone()
+
+        if requirement is None:
+            raise HTTPException(status_code=404, detail="Requirement not found")
+
+        tests = linked_tests(conn, requirement_id)
+        status = requirement_status_for(conn, requirement_id)
+
+    return templates.TemplateResponse(
+        request,
+        "requirement_detail.html",
+        {"requirement": requirement, "tests": tests, "status": status},
+    )
