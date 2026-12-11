@@ -28,7 +28,7 @@ def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse
     with db.connect() as conn:
         epic = get_epic(conn, epic_id)
         requirements = conn.execute(
-                        "SELECT id, title, description, acceptance_criteria "
+            "SELECT id, title, description, acceptance_criteria "
             "FROM requirements WHERE epic_id = %s ORDER BY id",
             (epic_id,),
         ).fetchall()
