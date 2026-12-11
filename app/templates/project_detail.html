@@ -4,7 +4,19 @@
 <p><a href="/projects">Back to projects</a></p>
 
 <h1>{{ project.name }}</h1>
+{% if project.archived %}
+  <p><span class="badge closed">Archived</span></p>
+{% endif %}
 <p><a href="/projects/{{ project.id }}/edit">Edit project</a></p>
+{% if project.archived %}
+  <form method="post" action="/projects/{{ project.id }}/unarchive">
+    <button type="submit">Unarchive project</button>
+  </form>
+{% else %}
+  <form method="post" action="/projects/{{ project.id }}/archive">
+    <button type="submit">Archive project</button>
+  </form>
+{% endif %}
 {% if project.description %}
   <p>{{ project.description }}</p>
 {% endif %}
