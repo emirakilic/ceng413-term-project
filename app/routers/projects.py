@@ -46,12 +46,17 @@ def create_project(name: str, description: str) -> int:
 
 
 @router.get("", response_class=HTMLResponse)
-def projects_page(request: Request, error: str = "") -> HTMLResponse:
-    rows = list_projects() if db.is_configured() else []
+def projects_page(request: Request, error: str = "", include_archived: bool = False) -> HTMLResponse:
+    rows = list_projects(include_archived=include_archived) if db.is_configured() else []
     return templates.TemplateResponse(
         request,
         "projects.html",
-        {"projects": rows, "error": error, "db_configured": db.is_configured()},
+        {
+            "projects": rows,
+            "error": error,
+            "db_configured": db.is_configured(),
+            "include_archived": include_archived,
+        },
     )
 
 
@@ -141,3 +146,20 @@ def project_edit_save(
         raise HTTPException(status_code=404, detail="Project not found")
 
     return RedirectResponse(f"/projects/{project_id}", status_code=303)
+
+
+@router.post("/{project_id}/archive")
+def project_archive(project_id: int) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        project = conn.execute(
+            "UPDATE projects SET archived = TRUE WHERE id = %s RETURNING id",
+            (project_id,),
+        ).fetchone()
+
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return RedirectResponse("/projects", status_code=303)

@@ -129,3 +129,33 @@ def test_project_edit_returns_404_for_missing_project(client, clean_db):
 
     response = client.post("/projects/1/edit", data={"name": "New name"})
     assert response.status_code == 404
+
+
+def test_archive_project_hides_it_from_default_list(client, clean_db):
+    client.post("/projects", data={"name": "Archive example"})
+    client.post("/projects", data={"name": "Active example"})
+
+    detail = client.get("/projects/1")
+    assert 'action="/projects/1/archive"' in detail.text
+
+    response = client.post("/projects/1/archive", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/projects"
+
+    default_list = client.get("/projects")
+    assert "Archive example" not in default_list.text
+    assert "Active example" in default_list.text
+
+    full_list = client.get("/projects?include_archived=true")
+    assert "Archive example" in full_list.text
+    assert "Active example" in full_list.text
+
+
+def test_archive_missing_project_returns_404(client, clean_db):
+    response = client.post("/projects/1/archive")
+    assert response.status_code == 404
+
+
+def test_archive_project_without_database_returns_503(client, no_db):
+    response = client.post("/projects/1/archive")
+    assert response.status_code == 503

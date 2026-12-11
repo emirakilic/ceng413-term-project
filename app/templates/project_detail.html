@@ -5,6 +5,9 @@
 
 <h1>{{ project.name }}</h1>
 <p><a href="/projects/{{ project.id }}/edit">Edit project</a></p>
+<form method="post" action="/projects/{{ project.id }}/archive">
+  <button type="submit">Archive project</button>
+</form>
 {% if project.description %}
   <p>{{ project.description }}</p>
 {% endif %}
