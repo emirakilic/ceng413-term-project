@@ -142,3 +142,57 @@ def requirement_edit_save(
         raise HTTPException(status_code=404, detail="Requirement not found")
 
     return RedirectResponse(f"/requirements/{requirement_id}", status_code=303)
+
+
+@router.get("/projects/{project_id}/requirements", response_class=HTMLResponse)
+def project_requirements(request: Request, project_id: int, epic_id: str = "", q: str = "") -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    q = q.strip()
+    try:
+        selected_epic_id = int(epic_id) if epic_id.strip() else None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid epic ID") from None
+    with db.connect() as conn:
+        project = conn.execute(
+            "SELECT id, name FROM projects WHERE id = %s",
+            (project_id,),
+        ).fetchone()
+        if project is None:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        epics = conn.execute(
+            "SELECT id, title FROM epics WHERE project_id = %s ORDER BY title, id",
+            (project_id,),
+        ).fetchall()
+
+        sql = """
+            SELECT r.id, r.title, e.title AS epic_title
+            FROM requirements r
+            JOIN epics e ON e.id = r.epic_id
+            WHERE e.project_id = %s
+        """
+        params = [project_id]
+
+        if selected_epic_id is not None:
+            sql += " AND e.id = %s"
+            params.append(selected_epic_id)
+        if q:
+            sql += " AND r.title ILIKE %s"
+            params.append(f"%{q}%")
+
+        sql += " ORDER BY r.title, r.id"
+        requirements = conn.execute(sql, params).fetchall()
+
+    return templates.TemplateResponse(
+        request,
+        "project_requirements.html",
+        {
+            "project": project,
+            "epics": epics,
+            "requirements": requirements,
+            "epic_id": selected_epic_id,
+            "q": q,
+        },
+    )

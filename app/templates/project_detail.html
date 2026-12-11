@@ -8,6 +8,7 @@
   <p><span class="badge closed">Archived</span></p>
 {% endif %}
 <p><a href="/projects/{{ project.id }}/edit">Edit project</a></p>
+<p><a href="/projects/{{ project.id }}/requirements">View requirements</a></p>
 {% if project.archived %}
   <form method="post" action="/projects/{{ project.id }}/unarchive">
     <button type="submit">Unarchive project</button>

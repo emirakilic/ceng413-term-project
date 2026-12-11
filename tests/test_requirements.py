@@ -214,3 +214,57 @@ def test_requirement_edit_returns_503_without_database(client, no_db):
 def test_create_requirement_returns_503_without_database(client, no_db):
     response = client.post("/epics/1/requirements", data={"title": "Show receipt"})
     assert response.status_code == 503
+
+
+def test_project_requirements_filters_by_title_and_epic(client, project_and_epic):
+    project_id, epic_id = project_and_epic
+    other_project_id = create_project("Other project", "")
+
+    with db.connect() as conn:
+        second_epic_id = conn.execute(
+            "INSERT INTO epics (project_id, title) VALUES (%s, %s) RETURNING id",
+            (project_id, "Refunds"),
+        ).fetchone()["id"]
+        foreign_epic_id = conn.execute(
+            "INSERT INTO epics (project_id, title) VALUES (%s, %s) RETURNING id",
+            (other_project_id, "Other payments"),
+        ).fetchone()["id"]
+        for requirement_epic_id, title in (
+            (epic_id, "Show receipt"),
+            (epic_id, "Check balance"),
+            (second_epic_id, "Refund receipt"),
+            (foreign_epic_id, "External receipt"),
+        ):
+            conn.execute(
+                "INSERT INTO requirements (epic_id, title) VALUES (%s, %s)",
+                (requirement_epic_id, title),
+            )
+
+    url = f"/projects/{project_id}/requirements"
+    all_epics = client.get(url, params={"epic_id": "", "q": "RECEIPT"})
+    assert all_epics.status_code == 200
+    assert "Show receipt" in all_epics.text
+    assert "Refund receipt" in all_epics.text
+    assert "Check balance" not in all_epics.text
+    assert "External receipt" not in all_epics.text
+
+    one_epic = client.get(url, params={"epic_id": epic_id, "q": "RECEIPT"})
+    assert one_epic.status_code == 200
+    assert "Show receipt" in one_epic.text
+    assert "Refund receipt" not in one_epic.text
+    assert "Check balance" not in one_epic.text
+    assert "External receipt" not in one_epic.text
+
+
+def test_project_requirements_rejects_invalid_epic_filter(client, project_and_epic):
+    project_id, _ = project_and_epic
+    response = client.get(
+        f"/projects/{project_id}/requirements",
+        params={"epic_id": "abc"},
+    )
+    assert response.status_code == 422
+
+
+def test_project_requirements_returns_404_for_missing_project(client, clean_db):
+    response = client.get("/projects/1/requirements")
+    assert response.status_code == 404
