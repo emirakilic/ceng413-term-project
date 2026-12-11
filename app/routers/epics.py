@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
+from app.templating import templates
 
 router = APIRouter(tags=["epics"])
 PRIORITIES = ("low", "medium", "high", "critical")
@@ -39,3 +40,55 @@ def create_epic(
         )
 
     return RedirectResponse(detail_url, status_code=303)
+
+
+@router.get("/epics/{epic_id}/edit", response_class=HTMLResponse)
+def epic_edit_page(request: Request, epic_id: int, error: str = "") -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        epic = conn.execute(
+            "SELECT id, title, description, priority FROM epics WHERE id = %s",
+            (epic_id,),
+        ).fetchone()
+
+    if epic is None:
+        raise HTTPException(status_code=404, detail="Epic not found")
+
+    return templates.TemplateResponse(
+        request,
+        "epic_edit.html",
+        {"epic": epic, "priorities": PRIORITIES, "error": error},
+    )
+
+
+@router.post("/epics/{epic_id}/edit")
+def epic_edit_save(
+    epic_id: int,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+    priority: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    edit_url = f"/epics/{epic_id}/edit"
+    title = title.strip()
+    if not title:
+        return RedirectResponse(f"{edit_url}?error=Title+is+required", status_code=303)
+    if len(title) > 120:
+        return RedirectResponse(f"{edit_url}?error=Title+is+too+long", status_code=303)
+    if priority not in PRIORITIES:
+        return RedirectResponse(f"{edit_url}?error=Invalid+priority", status_code=303)
+
+    with db.connect() as conn:
+        epic = conn.execute(
+            "UPDATE epics SET title = %s, description = %s, priority = %s WHERE id = %s RETURNING id",
+            (title, description.strip(), priority, epic_id),
+        ).fetchone()
+
+    if epic is None:
+        raise HTTPException(status_code=404, detail="Epic not found")
+
+    return RedirectResponse(f"/epics/{epic_id}", status_code=303)

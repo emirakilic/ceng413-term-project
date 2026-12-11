@@ -3,6 +3,7 @@
 {% block content %}
 <p><a href="/projects/{{ epic.project_id }}">Back to project</a></p>
 <h1>{{ epic.title }}</h1>
+<p><a href="/epics/{{ epic.id }}/edit">Edit epic</a></p>
 {% if epic.description %}<p>{{ epic.description }}</p>{% endif %}
 
 <div class="card">
