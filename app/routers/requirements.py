@@ -184,6 +184,8 @@ def project_requirements(request: Request, project_id: int, epic_id: str = "", q
 
         sql += " ORDER BY r.title, r.id"
         requirements = conn.execute(sql, params).fetchall()
+        for requirement in requirements:
+            requirement["status"] = requirement_status_for(conn, requirement["id"])
 
     return templates.TemplateResponse(
         request,

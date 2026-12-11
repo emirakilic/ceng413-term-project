@@ -32,10 +32,11 @@
           <a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a>
           ({{ requirement.epic_title }})
         </li>
+        <span class="badge {{ requirement.status }}">{{ requirement.status }}</span>
       {% endfor %}
     </ul>
   {% else %}
-    <p>No matching requirements.</p>
+        <p>No requirements match</p>
   {% endif %}
 </div>
 {% endblock %}

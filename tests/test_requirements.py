@@ -241,6 +241,23 @@ def test_project_requirements_filters_by_title_and_epic(client, project_and_epic
             )
 
     url = f"/projects/{project_id}/requirements"
+    project_page = client.get(f"/projects/{project_id}")
+    assert f'<a href="{url}">All requirements</a>' in project_page.text
+
+    unfiltered = client.get(url)
+    assert unfiltered.status_code == 200
+    assert "Show receipt" in unfiltered.text
+    assert "Check balance" in unfiltered.text
+    assert "Refund receipt" in unfiltered.text
+    assert "External receipt" not in unfiltered.text
+    assert unfiltered.text.count('class="badge no_tests"') == 3
+
+    epic_only = client.get(url, params={"epic_id": epic_id})
+    assert epic_only.status_code == 200
+    assert "Show receipt" in epic_only.text
+    assert "Check balance" in epic_only.text
+    assert "Refund receipt" not in epic_only.text
+    assert f'value="{epic_id}" selected' in epic_only.text
     all_epics = client.get(url, params={"epic_id": "", "q": "RECEIPT"})
     assert all_epics.status_code == 200
     assert "Show receipt" in all_epics.text
@@ -254,6 +271,23 @@ def test_project_requirements_filters_by_title_and_epic(client, project_and_epic
     assert "Refund receipt" not in one_epic.text
     assert "Check balance" not in one_epic.text
     assert "External receipt" not in one_epic.text
+    foreign_epic = client.get(url, params={"epic_id": foreign_epic_id})
+    assert foreign_epic.status_code == 200
+    assert "No requirements match" in foreign_epic.text
+    assert "External receipt" not in foreign_epic.text
+
+    no_match = client.get(url, params={"q": "nonexistent title"})
+    assert no_match.status_code == 200
+    assert "No requirements match" in no_match.text
+
+    percent_search = client.get(url, params={"q": "%receipt"})
+    assert percent_search.status_code == 200
+    assert "Show receipt" in percent_search.text
+    assert "External receipt" not in percent_search.text
+
+    apostrophe_search = client.get(url, params={"q": "customer's receipt"})
+    assert apostrophe_search.status_code == 200
+    assert "No requirements match" in apostrophe_search.text
 
 
 def test_project_requirements_rejects_invalid_epic_filter(client, project_and_epic):
@@ -268,3 +302,8 @@ def test_project_requirements_rejects_invalid_epic_filter(client, project_and_ep
 def test_project_requirements_returns_404_for_missing_project(client, clean_db):
     response = client.get("/projects/1/requirements")
     assert response.status_code == 404
+
+
+def test_project_requirements_returns_503_without_database(client, no_db):
+    response = client.get("/projects/1/requirements")
+    assert response.status_code == 503
