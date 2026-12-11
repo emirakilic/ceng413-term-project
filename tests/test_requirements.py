@@ -209,3 +209,8 @@ def test_requirement_edit_returns_503_without_database(client, no_db):
     edit_url = "/requirements/1/edit"
     assert client.get(edit_url).status_code == 503
     assert client.post(edit_url, data={"title": "New title"}).status_code == 503
+
+
+def test_create_requirement_returns_503_without_database(client, no_db):
+    response = client.post("/epics/1/requirements", data={"title": "Show receipt"})
+    assert response.status_code == 503
