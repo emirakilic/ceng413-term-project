@@ -19,19 +19,24 @@
   </div>
 
   <div class="card">
-    <h2>All projects</h2>
+        <h2>All projects</h2>
     {% if include_archived %}
-  <p><a href="/projects">Hide archived projects</a></p>
-{% else %}
-  <p><a href="/projects?include_archived=true">Show archived projects</a></p>
-{% endif %}
+      <p><a href="/projects">Hide archived projects</a></p>
+    {% else %}
+      <p><a href="/projects?include_archived=true">Show archived projects</a></p>
+    {% endif %}
     {% if projects %}
       <table>
         <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
         <tbody>
         {% for p in projects %}
           <tr>
-            <td><a href="/projects/{{ p.id }}">{{ p.name }}</a></td>
+            <td>
+  <a href="/projects/{{ p.id }}">{{ p.name }}</a>
+  {% if p.archived %}
+    <span class="badge closed">Archived</span>
+  {% endif %}
+</td>
             <td>{{ p.description }}</td>
             <td>{{ p.created_at.strftime("%Y-%m-%d") }}</td>
             <td><a href="/projects/{{ p.id }}/sprints">Sprints</a> · <a href="/projects/{{ p.id }}/tests">Tests</a></td>

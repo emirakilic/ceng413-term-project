@@ -149,13 +149,30 @@ def test_archive_project_hides_it_from_default_list(client, clean_db):
     full_list = client.get("/projects?include_archived=true")
     assert "Archive example" in full_list.text
     assert "Active example" in full_list.text
+    assert full_list.text.count('<span class="badge closed">Archived</span>') == 1
+
+    archived_detail = client.get("/projects/1")
+    assert '<span class="badge closed">Archived</span>' in archived_detail.text
+    assert 'action="/projects/1/unarchive"' in archived_detail.text
+    assert 'action="/projects/1/archive"' not in archived_detail.text
+
+    response = client.post("/projects/1/unarchive", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/projects/1"
+    assert "Archive example" in client.get("/projects").text
+
+    restored_detail = client.get("/projects/1")
+    assert '<span class="badge closed">Archived</span>' not in restored_detail.text
+    assert 'action="/projects/1/archive"' in restored_detail.text
 
 
 def test_archive_missing_project_returns_404(client, clean_db):
     response = client.post("/projects/1/archive")
     assert response.status_code == 404
+    assert client.post("/projects/1/unarchive").status_code == 404
 
 
 def test_archive_project_without_database_returns_503(client, no_db):
     response = client.post("/projects/1/archive")
     assert response.status_code == 503
+    assert client.post("/projects/1/unarchive").status_code == 503

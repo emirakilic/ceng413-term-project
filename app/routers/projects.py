@@ -81,7 +81,7 @@ def project_detail(request: Request, project_id: int, error: str = "") -> HTMLRe
 
     with db.connect() as conn:
         project = conn.execute(
-            "SELECT id, name, description FROM projects WHERE id = %s",
+            "SELECT id, name, description, archived FROM projects WHERE id = %s",
             (project_id,),
         ).fetchone()
         if project is None:
@@ -163,3 +163,20 @@ def project_archive(project_id: int) -> RedirectResponse:
         raise HTTPException(status_code=404, detail="Project not found")
 
     return RedirectResponse("/projects", status_code=303)
+
+
+@router.post("/{project_id}/unarchive")
+def project_unarchive(project_id: int) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        project = conn.execute(
+            "UPDATE projects SET archived = FALSE WHERE id = %s RETURNING id",
+            (project_id,),
+        ).fetchone()
+
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return RedirectResponse(f"/projects/{project_id}", status_code=303)
