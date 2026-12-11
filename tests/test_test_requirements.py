@@ -1,5 +1,7 @@
 """Tests for linking a test case to the requirements it covers (FR-11)."""
 
+import re
+
 from app import db
 from app.status import RequirementStatus
 from app.status_queries import requirement_status_for
@@ -14,6 +16,12 @@ def linked_ids(test_case_id: int) -> list[int]:
             (test_case_id,),
         ).fetchall()
     return [r["requirement_id"] for r in rows]
+
+
+def ticked_ids(page: str) -> list[int]:
+    """The requirement ids whose checkbox is ticked on the page (looks at each input, not at the text)."""
+    inputs = re.findall(r'<input type="checkbox" name="requirement_id"[^>]*>', page)
+    return [int(re.search(r'value="(\d+)"', i).group(1)) for i in inputs if re.search(r"\schecked\b", i)]
 
 
 def save_links(client, test_case_id: int, requirement_ids: list[int]):
@@ -49,7 +57,7 @@ def test_link_requirements(client, project_id):
 
     # The saved links come back as ticked boxes.
     page = client.get(f"/tests/{test_id}").text
-    assert page.count("checked") == 2
+    assert ticked_ids(page) == [first, second]
 
 
 def test_unticking_removes_the_link(client, project_id):
