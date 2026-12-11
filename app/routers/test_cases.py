@@ -12,6 +12,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
+from app.status_queries import test_case_status
 from app.templating import templates
 
 router = APIRouter(tags=["test cases"])
@@ -142,10 +143,17 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
             (test_case_id,),
         ).fetchall()
         requirements = project_requirements(conn, test_case_id, test_case["project_id"])
+        status = test_case_status(conn, test_case_id)  # status of the latest run
     return templates.TemplateResponse(
         request,
         "test_case_detail.html",
-        {"test_case": test_case, "steps": steps, "requirements": requirements, "error": error},
+        {
+            "test_case": test_case,
+            "steps": steps,
+            "requirements": requirements,
+            "status": status,
+            "error": error,
+        },
     )
 
 
@@ -198,6 +206,13 @@ def step_delete(step_id: int) -> RedirectResponse:
     # Both statements run in one connection, so they are saved together (one transaction).
     with db.connect() as conn:
         step = get_step(conn, step_id)
+        # A step that already has results in a run must stay: deleting it would also delete
+        # those results (ON DELETE CASCADE), and a failed test could silently turn passed.
+        has_results = conn.execute(
+            "SELECT 1 FROM step_results WHERE test_step_id = %s LIMIT 1", (step_id,)
+        ).fetchone()
+        if has_results:
+            return back_to_test(step["test_case_id"], "This step has results and cannot be deleted")
         conn.execute("DELETE FROM test_steps WHERE id = %s", (step_id,))
         # Close the gap: every step after the deleted one moves up by one.
         conn.execute(

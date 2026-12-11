@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Run · {{ run.title }}{% endblock %}
+{% block content %}
+<p>
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ run.project_id }}/tests">Test cases</a> /
+  <a href="/tests/{{ run.test_case_id }}">{{ run.title }}</a> / Run {{ run.created_at.strftime("%Y-%m-%d %H:%M") }}
+</p>
+<h1>{{ run.title }} <span class="badge {{ status }}">{{ status | replace("_", " ") }}</span></h1>
+<p><a href="/tests/{{ run.test_case_id }}/history">Run history</a></p>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="post" action="/runs/{{ run.id }}">
+  <div class="card">
+    <h2>Step results</h2>
+    <table>
+      <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th>Result</th><th>Evidence</th></tr></thead>
+      <tbody>
+      {% for s in steps %}
+        <tr>
+          <td>{{ s.position }}</td>
+          <td>{{ s.action }}</td>
+          <td>{{ s.expected }}</td>
+          <td>
+            {% for value in results %}
+              <label style="font-weight:400; white-space:nowrap">
+                <input type="radio" name="result-{{ s.id }}" value="{{ value }}" style="width:auto"
+                       {% if s.result == value %}checked{% endif %}>
+                {{ value | replace("_", " ") }}
+              </label>
+            {% endfor %}
+          </td>
+          <td>
+            <textarea name="evidence-{{ s.id }}" rows="2" aria-label="Evidence for step {{ s.position }}">{{ s.evidence }}</textarea>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <label for="note">Note for this run</label>
+    <textarea id="note" name="note" rows="2">{{ run.note }}</textarea>
+    <button type="submit">Save results</button>
+  </div>
+</form>
+{% endblock %}

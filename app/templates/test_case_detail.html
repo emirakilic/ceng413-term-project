@@ -6,9 +6,14 @@
   <a href="/projects/{{ test_case.project_id }}/tests">{{ test_case.project_name }} tests</a> /
   {{ test_case.title }}
 </p>
-<h1>{{ test_case.title }}</h1>
+<h1>{{ test_case.title }} <span class="badge {{ status }}">{{ status | replace("_", " ") }}</span></h1>
 {% if test_case.description %}<p>{{ test_case.description }}</p>{% endif %}
 <p><a href="/tests/{{ test_case.id }}/history">Run history</a></p>
+{% if steps %}
+  <form method="post" action="/tests/{{ test_case.id }}/runs">
+    <button type="submit">Run this test</button>
+  </form>
+{% endif %}
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
