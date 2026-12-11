@@ -92,3 +92,52 @@ def project_detail(request: Request, project_id: int, error: str = "") -> HTMLRe
         "project_detail.html",
         {"project": project, "epics": epics, "error": error},
     )
+
+
+@router.get("/{project_id}/edit", response_class=HTMLResponse)
+def project_edit_page(request: Request, project_id: int, error: str = "") -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        project = conn.execute(
+            "SELECT id, name, description FROM projects WHERE id = %s",
+            (project_id,),
+        ).fetchone()
+
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return templates.TemplateResponse(
+        request,
+        "project_edit.html",
+        {"project": project, "error": error, "name_max": NAME_MAX},
+    )
+
+
+@router.post("/{project_id}/edit")
+def project_edit_save(
+    project_id: int,
+    name: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    edit_url = f"/projects/{project_id}/edit"
+    name = name.strip()
+    if not name:
+        return RedirectResponse(f"{edit_url}?error=Name+is+required", status_code=303)
+    if len(name) > NAME_MAX:
+        return RedirectResponse(f"{edit_url}?error=Name+is+too+long", status_code=303)
+
+    with db.connect() as conn:
+        project = conn.execute(
+            "UPDATE projects SET name = %s, description = %s WHERE id = %s RETURNING id",
+            (name, description.strip(), project_id),
+        ).fetchone()
+
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    return RedirectResponse(f"/projects/{project_id}", status_code=303)

@@ -4,6 +4,7 @@
 <p><a href="/projects">Back to projects</a></p>
 
 <h1>{{ project.name }}</h1>
+<p><a href="/projects/{{ project.id }}/edit">Edit project</a></p>
 {% if project.description %}
   <p>{{ project.description }}</p>
 {% endif %}

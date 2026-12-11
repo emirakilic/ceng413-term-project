@@ -85,3 +85,47 @@ def test_project_detail_returns_404_for_missing_project(client, clean_db):
 def test_project_detail_without_database(client, no_db):
     page = client.get("/projects/1")
     assert page.status_code == 503
+
+
+def test_project_edit_prefills_form_and_saves_changes(client, clean_db):
+    client.post("/projects", data={"name": "Old name", "description": "Old description"})
+
+    edit_url = "/projects/1/edit"
+    form = client.get(edit_url)
+    assert form.status_code == 200
+    assert 'value="Old name"' in form.text
+    assert "Old description</textarea>" in form.text
+
+    response = client.post(
+        edit_url,
+        data={"name": "New name", "description": "New description"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/projects/1"
+
+    page = client.get("/projects/1")
+    assert "New name" in page.text
+    assert "New description" in page.text
+
+
+def test_project_edit_rejects_blank_name(client, clean_db):
+    client.post("/projects", data={"name": "Old name"})
+
+    response = client.post(
+        "/projects/1/edit",
+        data={"name": "   "},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    form = client.get(response.headers["location"])
+    assert "Name is required" in form.text
+    assert 'value="Old name"' in form.text
+
+
+def test_project_edit_returns_404_for_missing_project(client, clean_db):
+    assert client.get("/projects/1/edit").status_code == 404
+
+    response = client.post("/projects/1/edit", data={"name": "New name"})
+    assert response.status_code == 404
