@@ -91,3 +91,54 @@ def requirement_detail(request: Request, requirement_id: int) -> HTMLResponse:
         "requirement_detail.html",
         {"requirement": requirement, "tests": tests, "status": status},
     )
+
+
+@router.get("/requirements/{requirement_id}/edit", response_class=HTMLResponse)
+def requirement_edit_page(request: Request, requirement_id: int, error: str = "") -> HTMLResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    with db.connect() as conn:
+        requirement = conn.execute(
+            "SELECT id, title, description, acceptance_criteria FROM requirements WHERE id = %s",
+            (requirement_id,),
+        ).fetchone()
+
+    if requirement is None:
+        raise HTTPException(status_code=404, detail="Requirement not found")
+
+    return templates.TemplateResponse(
+        request,
+        "requirement_edit.html",
+        {"requirement": requirement, "error": error},
+    )
+
+
+@router.post("/requirements/{requirement_id}/edit")
+def requirement_edit_save(
+    requirement_id: int,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+    acceptance_criteria: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database is not configured")
+
+    edit_url = f"/requirements/{requirement_id}/edit"
+    title = title.strip()
+    if not title:
+        return RedirectResponse(f"{edit_url}?error=Title+is+required", status_code=303)
+    if len(title) > 120:
+        return RedirectResponse(f"{edit_url}?error=Title+is+too+long", status_code=303)
+
+    with db.connect() as conn:
+        requirement = conn.execute(
+            "UPDATE requirements SET title = %s, description = %s, "
+            "acceptance_criteria = %s, updated_at = now() WHERE id = %s RETURNING id",
+            (title, description.strip(), acceptance_criteria.strip(), requirement_id),
+        ).fetchone()
+
+    if requirement is None:
+        raise HTTPException(status_code=404, detail="Requirement not found")
+
+    return RedirectResponse(f"/requirements/{requirement_id}", status_code=303)

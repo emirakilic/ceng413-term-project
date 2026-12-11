@@ -4,6 +4,7 @@
 <p><a href="/epics/{{ requirement.epic_id }}">Back to epic</a></p>
 
 <h1>{{ requirement.title }}</h1>
+<p><a href="/requirements/{{ requirement.id }}/edit">Edit requirement</a></p>
 <p>Status <span class="badge {{ status }}">{{ status }}</span></p>
 {% if requirement.description %}
   <p>{{ requirement.description }}</p>
