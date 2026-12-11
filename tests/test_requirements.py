@@ -84,3 +84,42 @@ def test_html_in_requirement_title_is_escaped(client, project_and_epic):
     assert page.status_code == 200
     assert "&lt;strong&gt;Show receipt&lt;/strong&gt;" in page.text
     assert title not in page.text
+
+
+def test_requirement_detail_shows_linked_test_and_status(client, project_and_epic):
+    project_id, epic_id = project_and_epic
+
+    with db.connect() as conn:
+        requirement_id = conn.execute(
+            "INSERT INTO requirements (epic_id, title, acceptance_criteria) VALUES (%s, %s, %s) RETURNING id",
+            (epic_id, "Show receipt", "A receipt number is displayed"),
+        ).fetchone()["id"]
+        test_id = conn.execute(
+            "INSERT INTO test_cases (project_id, title) VALUES (%s, %s) RETURNING id",
+            (project_id, "Check receipt number"),
+        ).fetchone()["id"]
+        conn.execute(
+            "INSERT INTO test_case_requirements (test_case_id, requirement_id) VALUES (%s, %s)",
+            (test_id, requirement_id),
+        )
+
+    detail_url = f"/requirements/{requirement_id}"
+    epic_page = client.get(f"/epics/{epic_id}")
+    assert f'href="{detail_url}"' in epic_page.text
+
+    page = client.get(detail_url)
+    assert page.status_code == 200
+    assert "A receipt number is displayed" in page.text
+    assert "Check receipt number" in page.text
+    assert 'class="badge waiting_for_tests"' in page.text
+    assert 'class="badge not_run"' in page.text
+
+
+def test_requirement_detail_returns_404_for_missing_requirement(client, clean_db):
+    response = client.get("/requirements/1")
+    assert response.status_code == 404
+
+
+def test_requirement_detail_returns_503_without_database(client, no_db):
+    response = client.get("/requirements/1")
+    assert response.status_code == 503
