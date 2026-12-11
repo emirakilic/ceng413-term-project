@@ -144,3 +144,13 @@ def test_epic_edit_returns_503_without_database(client, no_db):
     edit_url = "/epics/1/edit"
     assert client.get(edit_url).status_code == 503
     assert client.post(edit_url, data={"title": "New title", "priority": "high"}).status_code == 503
+
+
+def test_epic_create_returns_404_for_missing_project(client, clean_db):
+    response = client.post("/projects/1/epics", data={"title": "Payments"})
+    assert response.status_code == 404
+
+
+def test_epic_create_returns_503_without_database(client, no_db):
+    response = client.post("/projects/1/epics", data={"title": "Payments"})
+    assert response.status_code == 503

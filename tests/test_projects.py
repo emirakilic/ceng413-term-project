@@ -176,3 +176,25 @@ def test_archive_project_without_database_returns_503(client, no_db):
     response = client.post("/projects/1/archive")
     assert response.status_code == 503
     assert client.post("/projects/1/unarchive").status_code == 503
+
+
+def test_project_edit_rejects_too_long_name(client, clean_db):
+    client.post("/projects", data={"name": "Old name"})
+
+    response = client.post(
+        "/projects/1/edit",
+        data={"name": "x" * 121},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    form = client.get(response.headers["location"])
+    assert form.status_code == 200
+    assert "Name is too long" in form.text
+    assert 'value="Old name"' in form.text
+
+
+def test_project_edit_returns_503_without_database(client, no_db):
+    edit_url = "/projects/1/edit"
+    assert client.get(edit_url).status_code == 503
+    assert client.post(edit_url, data={"name": "New name"}).status_code == 503
