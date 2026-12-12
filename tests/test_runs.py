@@ -87,7 +87,7 @@ def test_save_results(client, project_id):
     page = client.get(f"/runs/{run_id}").text
     assert "Screenshot 1" in page
     assert "Tried on Android" in page
-    assert 'class="badge passed"' in page
+    assert 'class="badge passed" id="status"' in page
 
 
 def test_one_failed_step_makes_the_run_failed(client, project_id):
@@ -97,7 +97,7 @@ def test_one_failed_step_makes_the_run_failed(client, project_id):
 
     save_results(client, run_id, {f"result-{a}": "passed", f"result-{b}": "failed", f"result-{c}": "passed"})
     page = client.get(f"/runs/{run_id}").text
-    assert 'class="badge failed"' in page
+    assert 'class="badge failed" id="status"' in page
 
 
 def test_step_without_a_result_counts_as_not_run(client, project_id):
@@ -107,7 +107,7 @@ def test_step_without_a_result_counts_as_not_run(client, project_id):
 
     save_results(client, run_id, {f"result-{first}": "passed"})  # second step left empty
     assert saved_results(run_id) == ["passed", "not_run"]
-    assert 'class="badge not_run"' in client.get(f"/runs/{run_id}").text
+    assert 'class="badge not_run" id="status"' in client.get(f"/runs/{run_id}").text
 
 
 def test_invalid_result_is_rejected(client, project_id):
@@ -188,7 +188,7 @@ def test_step_with_results_cannot_be_deleted(client, project_id):
     r = client.post(f"/steps/{second}/delete", follow_redirects=False)
     assert "error=" in r.headers["location"]
     assert step_ids(test_id) == [first, second]  # still there
-    assert 'class="badge failed"' in client.get(f"/runs/{run_id}").text  # still failed
+    assert 'class="badge failed" id="status"' in client.get(f"/runs/{run_id}").text  # still failed
 
 
 def test_step_without_results_can_still_be_deleted(client, project_id):
@@ -229,7 +229,7 @@ def test_older_run_cannot_be_changed(client, project_id):
     r = save_results(client, old_run, {f"result-{step}": "passed"})
     assert "error=" in r.headers["location"]
     assert saved_results(old_run) == ["failed"]  # history unchanged
-    assert 'class="badge failed"' in client.get(f"/runs/{old_run}").text
+    assert 'class="badge failed" id="status"' in client.get(f"/runs/{old_run}").text
 
 
 def test_older_run_page_is_read_only(client, project_id):

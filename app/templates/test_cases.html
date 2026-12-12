@@ -5,7 +5,54 @@
   <h1>Test cases</h1>
   <p class="error">The database is not configured, so test cases cannot be saved.</p>
 {% else %}
-  <h1>Test cases · {{ project.name }}</h1>
+  {% include "_test_styles.html" %}
+  <p>
+    <a href="/projects">Projects</a> /
+    <a href="/projects/{{ project.id }}">{{ project.name }}</a> / Test cases
+  </p>
+  <h1>Test cases</h1>
+  <p class="muted">Every test of {{ project.name }} with the result of its latest run.</p>
+
+  <div class="card">
+    <p>
+      <strong>{{ summary.passed_percent }}% passed</strong>
+      · {{ summary.total }} test{{ "" if summary.total == 1 else "s" }}
+      · <span class="badge failed">{{ summary.counts.failed }} failed</span>
+      <span class="badge not_run">{{ summary.counts.not_run }} not run</span>
+      <span class="badge passed">{{ summary.counts.passed }} passed</span>
+    </p>
+    <div class="progress"><div style="width: {{ summary.passed_percent }}%"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>All test cases</h2>
+    {% if test_cases %}
+      <table>
+        <thead><tr><th>Title</th><th>Steps (latest run)</th><th>Created</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for t in test_cases %}
+          <tr>
+            <td>
+              <a href="/tests/{{ t.id }}">{{ t.title }}</a>
+              {% if t.description %}<br><span class="muted">{{ t.description }}</span>{% endif %}
+            </td>
+            <td class="muted">
+              {% if t.steps.total %}
+                {{ t.steps.passed }}/{{ t.steps.total }} passed{% if t.steps.failed %}, {{ t.steps.failed }} failed{% endif %}
+              {% else %}
+                No steps yet
+              {% endif %}
+            </td>
+            <td class="muted">{{ t.created_at.strftime("%Y-%m-%d") }}</td>
+            <td><span class="badge {{ t.status }}">{{ t.status | replace("_", " ") }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>No test cases yet.</p>
+    {% endif %}
+  </div>
 
   <div class="card">
     <h2>New test case</h2>
@@ -17,26 +64,6 @@
       <textarea id="description" name="description" rows="3"></textarea>
       <button type="submit">Create test case</button>
     </form>
-  </div>
-
-  <div class="card">
-    <h2>All test cases</h2>
-    {% if test_cases %}
-      <table>
-        <thead><tr><th>Title</th><th>Description</th><th>Created</th></tr></thead>
-        <tbody>
-        {% for t in test_cases %}
-          <tr>
-            <td><a href="/tests/{{ t.id }}">{{ t.title }}</a></td>
-            <td>{{ t.description }}</td>
-            <td>{{ t.created_at.strftime("%Y-%m-%d") }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p>No test cases yet.</p>
-    {% endif %}
   </div>
 {% endif %}
 {% endblock %}

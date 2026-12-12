@@ -12,7 +12,8 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
-from app.status_queries import test_case_status
+from app.status import TestStatus
+from app.status_queries import latest_run_id, latest_step_counts, step_results, test_case_status
 from app.templating import templates
 
 router = APIRouter(tags=["test cases"])
@@ -30,13 +31,36 @@ def get_project(project_id: int) -> dict | None:
 
 
 def list_test_cases(project_id: int) -> list[dict]:
-    """All test cases of one project, newest first."""
+    """All test cases of one project, newest first, each with its status and step counts.
+
+    The status and the counts come from app/status_queries.py (latest run of each test).
+    """
     with db.connect() as conn:
-        return conn.execute(
+        tests = conn.execute(
             "SELECT id, title, description, created_at FROM test_cases"
             " WHERE project_id = %s ORDER BY created_at DESC, id DESC",
             (project_id,),
         ).fetchall()
+        for t in tests:
+            t["status"] = test_case_status(conn, t["id"])
+            t["steps"] = latest_step_counts(conn, t["id"])
+    return tests
+
+
+def status_summary(tests: list[dict]) -> dict:
+    """How many tests are in each status, and the share that passed (0-100), for the summary card.
+
+    Same idea as summary() on Emira's sprint board; it only counts statuses, it does not decide them.
+    """
+    counts = {status.value: 0 for status in TestStatus}
+    for t in tests:
+        counts[t["status"]] += 1
+    total = len(tests)
+    return {
+        "total": total,
+        "counts": counts,
+        "passed_percent": round(100 * counts["passed"] / total) if total else 0,
+    }
 
 
 def create_test_case(project_id: int, title: str, description: str) -> int:
@@ -55,13 +79,15 @@ def test_cases_page(request: Request, project_id: int, error: str = "") -> HTMLR
     project = get_project(project_id)
     if project is None:
         raise HTTPException(status_code=404)
+    tests = list_test_cases(project_id)
     return templates.TemplateResponse(
         request,
         "test_cases.html",
         {
             "db_configured": True,
             "project": project,
-            "test_cases": list_test_cases(project_id),
+            "test_cases": tests,
+            "summary": status_summary(tests),
             "error": error,
         },
     )
@@ -144,6 +170,17 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
         ).fetchall()
         requirements = project_requirements(conn, test_case_id, test_case["project_id"])
         status = test_case_status(conn, test_case_id)  # status of the latest run
+        counts = latest_step_counts(conn, test_case_id)
+        # The latest run (None if the test never ran) and the result of each step in it.
+        run_id = latest_run_id(conn, test_case_id)
+        latest_run = None
+        if run_id is not None:
+            latest_run = conn.execute(
+                "SELECT id, created_at FROM test_runs WHERE id = %s", (run_id,)
+            ).fetchone()
+        # step_results gives one result per step, in the same order as `steps` (by position).
+        for step, result in zip(steps, step_results(conn, test_case_id, run_id), strict=True):
+            step["result"] = result
     return templates.TemplateResponse(
         request,
         "test_case_detail.html",
@@ -152,6 +189,8 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
             "steps": steps,
             "requirements": requirements,
             "status": status,
+            "counts": counts,
+            "latest_run": latest_run,
             "error": error,
         },
     )
