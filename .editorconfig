@@ -1,0 +1,22 @@
+# Editor settings shared by the team. PyCharm and most editors read this file; VS Code
+# reads it with the EditorConfig extension, and .vscode/settings.json does the same job
+# without any extension.
+# Main reason: always end files with a line break. Without it, the next row appended
+# to AI_LOG.md got glued to the previous one (PR #9, PR #11 to #13).
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.py]
+indent_size = 4
+
+[*.{html,css,yml,yaml,toml,json}]
+indent_size = 2
+
+[*.md]
+# Two trailing spaces are a line break in Markdown; keep them.
+trim_trailing_whitespace = false
