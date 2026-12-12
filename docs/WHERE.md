@@ -28,6 +28,8 @@
 | Status logic | `app/status.py` | Pure functions, no DB |
 | Status from DB | `app/status_queries.py` | Takes an open connection; latest run counts |
 | Sprint board, test history | `app/routers/board.py` | Reads statuses from `status_queries.py`; no writes |
+| Overview page (/) | `app/routers/home.py` | Counts and active sprints; works without a database |
+| Look and feel, theme | `app/templates/base.html` | All CSS and the theme script in one place; no external fonts or scripts |
 | Traceability matrix | `app/routers/traceability.py` | Epic → requirement → test → steps → latest result; no writes |
 | Test data helpers | `tests/factories.py` | Insert test cases, steps, runs and results directly |
 | Pages | `app/templates/` | Jinja2, auto-escaped |

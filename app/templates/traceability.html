@@ -11,7 +11,7 @@
 <div class="card">
   <p>
     <strong>{{ summary.coverage_percent }}% covered</strong>
-    · {{ summary.covered }} of {{ summary.total }} requirement{{ "" if summary.total == 1 else "s" }} have at least one test
+    · {{ summary.covered }} of {{ summary.total }} {{ "requirement has" if summary.total == 1 else "requirements have" }} at least one test
     · <span class="badge failed">{{ summary.counts.failed }} failed</span>
     <span class="badge waiting_for_tests">{{ summary.counts.waiting_for_tests }} waiting</span>
     <span class="badge no_tests">{{ summary.uncovered }} no tests</span>

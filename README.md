@@ -1,4 +1,6 @@
-# Requirement, Sprint and Test Tracker
+# Pebble: requirement, sprint and test tracker
+
+Pebble takes its name from the initials of the team: **P**ınar, **E**mira, **B**aran.
 
 CENG413 Software Quality Standards term project (Istanbul Okan University, Fall 2026).
 
@@ -6,7 +8,11 @@ A web app where a team tracks a project from its **epics** and **functional requ
 to **test cases**, **sprints** and **test results**. When QA records a step result, the
 status of the test, the requirement and the sprint is calculated again right away.
 
-Traceability: epic → requirement → test case → step → result.
+Traceability: epic → requirement → test case → step → result, shown per project on the
+traceability matrix (`/projects/{id}/traceability`).
+
+The overview page (`/`) shows counts and the progress of every active sprint. Every page has a
+light and a dark theme; it follows the computer's setting until the theme button is used.
 
 Deployed on VibeHub (project `CENG413 - 230212014`).
 
