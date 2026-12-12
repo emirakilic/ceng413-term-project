@@ -179,8 +179,9 @@ def project_requirements(request: Request, project_id: int, epic_id: str = "", q
             sql += " AND e.id = %s"
             params.append(selected_epic_id)
         if q:
-            sql += " AND r.title ILIKE %s"
-            params.append(f"%{q}%")
+            escaped_q = q.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            sql += " AND r.title ILIKE %s ESCAPE '!'"
+            params.append(f"%{escaped_q}%")
 
         sql += " ORDER BY r.title, r.id"
         requirements = conn.execute(sql, params).fetchall()

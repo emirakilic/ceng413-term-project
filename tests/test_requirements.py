@@ -252,6 +252,11 @@ def test_project_requirements_filters_by_title_and_epic(client, project_and_epic
     assert "External receipt" not in unfiltered.text
     assert unfiltered.text.count('class="badge no_tests"') == 3
 
+    rows = unfiltered.text.split("<tbody>")[1].split("</tbody>")[0].split("</tr>")
+    for title in ("Show receipt", "Check balance", "Refund receipt"):
+        row = next(row for row in rows if title in row)
+        assert '<td><span class="badge no_tests">' in row
+
     epic_only = client.get(url, params={"epic_id": epic_id})
     assert epic_only.status_code == 200
     assert "Show receipt" in epic_only.text
@@ -282,12 +287,28 @@ def test_project_requirements_filters_by_title_and_epic(client, project_and_epic
 
     percent_search = client.get(url, params={"q": "%receipt"})
     assert percent_search.status_code == 200
-    assert "Show receipt" in percent_search.text
+    assert "No requirements match" in percent_search.text
     assert "External receipt" not in percent_search.text
 
     apostrophe_search = client.get(url, params={"q": "customer's receipt"})
     assert apostrophe_search.status_code == 200
     assert "No requirements match" in apostrophe_search.text
+
+
+def test_project_requirements_literal_search(client, project_and_epic):
+    project_id, epic_id = project_and_epic
+    titles = ("Tax 5%receipt", "Tax A_receipt", "Tax B!receipt", "Tax C receipt")
+    with db.connect() as conn:
+        for title in titles:
+            conn.execute(
+                "INSERT INTO requirements (epic_id, title) VALUES (%s, %s)",
+                (epic_id, title),
+            )
+
+    for query, expected in (("%", titles[0]), ("%receipt", titles[0]), ("_", titles[1]), ("!", titles[2])):
+        response = client.get(f"/projects/{project_id}/requirements", params={"q": query})
+        assert response.status_code == 200
+        assert [title for title in titles if title in response.text] == [expected]
 
 
 def test_project_requirements_rejects_invalid_epic_filter(client, project_and_epic):

@@ -26,17 +26,22 @@
 <div class="card">
   <h2>Results</h2>
   {% if requirements %}
-    <ul>
-      {% for requirement in requirements %}
-        <li>
-          <a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a>
-          ({{ requirement.epic_title }})
-        </li>
-        <span class="badge {{ requirement.status }}">{{ requirement.status }}</span>
-      {% endfor %}
-    </ul>
+    <table>
+      <thead>
+        <tr><th>Epic</th><th>Requirement</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for requirement in requirements %}
+          <tr>
+            <td>{{ requirement.epic_title }}</td>
+            <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
+            <td><span class="badge {{ requirement.status }}">{{ requirement.status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% else %}
-        <p>No requirements match</p>
+    <p>No requirements match</p>
   {% endif %}
 </div>
 {% endblock %}
