@@ -80,7 +80,7 @@ def test_copy_does_not_copy_runs(client, project_id):
     with db.connect() as conn:
         row = conn.execute("SELECT count(*) AS n FROM test_runs WHERE test_case_id = %s", (new,)).fetchone()
     assert row["n"] == 0
-    assert 'class="badge not_run"' in client.get(f"/tests/{new}").text
+    assert 'class="badge not_run" id="status"' in client.get(f"/tests/{new}").text
 
 
 def test_copy_title_stays_within_the_limit(client, project_id):

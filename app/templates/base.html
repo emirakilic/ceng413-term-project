@@ -178,6 +178,8 @@
   {% set ctx = {"id": sprint.project_id, "name": sprint.project_name} %}
 {% elif test_case is defined and test_case and test_case.project_id is defined %}
   {% set ctx = {"id": test_case.project_id, "name": test_case.project_name or ""} %}
+{% elif run is defined and run and run.project_id is defined %}
+  {% set ctx = {"id": run.project_id, "name": run.project_name or ""} %}
 {% elif epic is defined and epic and epic.project_id is defined %}
   {% set ctx = {"id": epic.project_id, "name": epic.project_name or ""} %}
 {% endif %}

@@ -1,4 +1,6 @@
 from app import db
+from app.routers.test_cases import status_summary
+from tests.factories import make_test, run
 
 
 def make_project(name: str = "Mobile banking") -> int:
@@ -84,3 +86,31 @@ def test_html_in_title_is_escaped(client, clean_db):
     page = client.get(f"/projects/{project_id}/tests")
     assert "<script>alert(1)</script>" not in page.text
     assert "&lt;script&gt;" in page.text
+
+
+# --- status column and summary card (same style as the sprint board) ----------
+
+
+def test_list_shows_status_and_summary(client, project_id):
+    failed = make_test(project_id, steps=2)
+    run(failed, "passed", "failed")
+    passed = make_test(project_id, steps=1)
+    run(passed, "passed")
+    make_test(project_id, steps=1)  # never run
+
+    page = client.get(f"/projects/{project_id}/tests").text
+    assert "33% passed" in page  # 1 of 3 tests passed
+    assert "1/2 passed, 1 failed" in page  # steps of the failed test
+    assert '<td><span class="badge failed">failed</span></td>' in page
+    assert '<td><span class="badge passed">passed</span></td>' in page
+    assert '<td><span class="badge not_run">not run</span></td>' in page
+
+
+def test_summary_counts_statuses():
+    summary = status_summary(
+        [{"status": "passed"}, {"status": "failed"}, {"status": "passed"}, {"status": "not_run"}]
+    )
+    assert summary["counts"] == {"passed": 2, "failed": 1, "not_run": 1}
+    assert summary["total"] == 4
+    assert summary["passed_percent"] == 50
+    assert status_summary([])["passed_percent"] == 0  # no tests: no division by zero

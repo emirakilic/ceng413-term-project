@@ -1,56 +1,75 @@
 {% extends "base.html" %}
 {% block title %}{{ test_case.title }}{% endblock %}
 {% block content %}
+{% include "_test_styles.html" %}
 <p>
   <a href="/projects">Projects</a> /
-  <a href="/projects/{{ test_case.project_id }}/tests">{{ test_case.project_name }} tests</a> /
+  <a href="/projects/{{ test_case.project_id }}">{{ test_case.project_name }}</a> /
+  <a href="/projects/{{ test_case.project_id }}/tests">Test cases</a> /
   {{ test_case.title }}
 </p>
-<h1>{{ test_case.title }} <span class="badge {{ status }}">{{ status | replace("_", " ") }}</span></h1>
-{% if test_case.description %}<p>{{ test_case.description }}</p>{% endif %}
-<p><a href="/tests/{{ test_case.id }}/history">Run history</a></p>
-<div style="display:flex; gap:.5rem">
-  {% if steps %}
-    <form method="post" action="/tests/{{ test_case.id }}/runs">
-      <button type="submit">Run this test</button>
-    </form>
-  {% endif %}
-  <form method="post" action="/tests/{{ test_case.id }}/copy">
-    <button type="submit">Copy this test</button>
-  </form>
-</div>
+<h1>{{ test_case.title }} <span class="badge {{ status }}" id="status">{{ status | replace("_", " ") }}</span></h1>
+{% if test_case.description %}<p class="muted">{{ test_case.description }}</p>{% endif %}
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{# Summary card, like the cards on the sprint board: the left border shows the status colour. #}
+<div class="card board-card {{ status }}-card">
+  <p>
+    {% if latest_run %}
+      <strong>Latest run</strong> · {{ latest_run.created_at.strftime("%Y-%m-%d %H:%M") }}
+      · {{ counts.passed }}/{{ counts.total }} steps passed{% if counts.failed %}, {{ counts.failed }} failed{% endif %}
+      · <a href="/runs/{{ latest_run.id }}">Open the run</a>
+    {% else %}
+      <strong>Not run yet</strong> · {{ counts.total }} step{{ "" if counts.total == 1 else "s" }}
+    {% endif %}
+    · <a href="/tests/{{ test_case.id }}/history">Run history</a>
+  </p>
+  {% if counts.total %}
+    <div class="progress"><div style="width: {{ (100 * counts.passed / counts.total) | round | int }}%"></div></div>
+  {% endif %}
+  <div class="actions" style="margin-top:.75rem">
+    {% if steps %}
+      <form method="post" action="/tests/{{ test_case.id }}/runs">
+        <button type="submit">Run this test</button>
+      </form>
+    {% endif %}
+    <form method="post" action="/tests/{{ test_case.id }}/copy">
+      <button type="submit" class="light">Copy this test</button>
+    </form>
+  </div>
+</div>
 
 <div class="card">
   <h2>Steps</h2>
   {% if steps %}
     <table>
-      <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th>Latest result</th><th></th></tr></thead>
       <tbody>
       {% for s in steps %}
         <tr>
           <td>{{ s.position }}</td>
           <td>{{ s.action }}</td>
           <td>{{ s.expected }}</td>
+          <td><span class="badge {{ s.result }}">{{ s.result | replace("_", " ") }}</span></td>
           <td>
-            <div style="display:flex; gap:.25rem">
+            <div class="actions">
               {% if not loop.first %}
-              <form method="post" action="/steps/{{ s.id }}/up"><button type="submit" title="Move up">↑</button></form>
+              <form method="post" action="/steps/{{ s.id }}/up"><button type="submit" class="small light" title="Move up">↑</button></form>
               {% endif %}
               {% if not loop.last %}
-              <form method="post" action="/steps/{{ s.id }}/down"><button type="submit" title="Move down">↓</button></form>
+              <form method="post" action="/steps/{{ s.id }}/down"><button type="submit" class="small light" title="Move down">↓</button></form>
               {% endif %}
-              <form method="post" action="/steps/{{ s.id }}/delete"><button type="submit">Delete</button></form>
+              <form method="post" action="/steps/{{ s.id }}/delete"><button type="submit" class="small danger">Delete</button></form>
             </div>
             <details>
-              <summary>Edit</summary>
+              <summary class="muted">Edit</summary>
               <form method="post" action="/steps/{{ s.id }}/edit">
                 <label for="action-{{ s.id }}">Action</label>
                 <textarea id="action-{{ s.id }}" name="action" rows="2" required>{{ s.action }}</textarea>
                 <label for="expected-{{ s.id }}">Expected result</label>
                 <textarea id="expected-{{ s.id }}" name="expected" rows="2">{{ s.expected }}</textarea>
-                <button type="submit">Save</button>
+                <button type="submit" class="small">Save</button>
               </form>
             </details>
           </td>
@@ -64,24 +83,6 @@
 </div>
 
 <div class="card">
-  <h2>Requirements covered</h2>
-  {% if requirements %}
-    <form method="post" action="/tests/{{ test_case.id }}/requirements">
-      {% for r in requirements %}
-        <label style="font-weight:400">
-          <input type="checkbox" name="requirement_id" value="{{ r.id }}" style="width:auto"
-                 {% if r.linked %}checked{% endif %}>
-          {{ r.epic_title }} · {{ r.title }}
-        </label>
-      {% endfor %}
-      <button type="submit">Save links</button>
-    </form>
-  {% else %}
-    <p>This project has no requirements yet. <a href="/projects/{{ test_case.project_id }}">Add them on the project page</a>.</p>
-  {% endif %}
-</div>
-
-<div class="card">
   <h2>Add a step</h2>
   <form method="post" action="/tests/{{ test_case.id }}/steps">
     <label for="action">Action</label>
@@ -90,5 +91,24 @@
     <textarea id="expected" name="expected" rows="2"></textarea>
     <button type="submit">Add step</button>
   </form>
+</div>
+
+<div class="card">
+  <h2>Requirements covered</h2>
+  {% if requirements %}
+    <p class="muted">Tick the requirements this test checks. The sprint board and the traceability matrix use these links.</p>
+    <form method="post" action="/tests/{{ test_case.id }}/requirements">
+      {% for r in requirements %}
+        <label class="check">
+          <input type="checkbox" name="requirement_id" value="{{ r.id }}"
+                 {% if r.linked %}checked{% endif %}>
+          <span><span class="muted">{{ r.epic_title }}</span> · {{ r.title }}</span>
+        </label>
+      {% endfor %}
+      <button type="submit">Save links</button>
+    </form>
+  {% else %}
+    <p>This project has no requirements yet. <a href="/projects/{{ test_case.project_id }}">Add them on the project page</a>.</p>
+  {% endif %}
 </div>
 {% endblock %}

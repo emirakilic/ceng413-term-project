@@ -1,18 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Run · {{ run.title }}{% endblock %}
 {% block content %}
+{% include "_test_styles.html" %}
 <p>
   <a href="/projects">Projects</a> /
   <a href="/projects/{{ run.project_id }}/tests">Test cases</a> /
   <a href="/tests/{{ run.test_case_id }}">{{ run.title }}</a> / Run {{ run.created_at.strftime("%Y-%m-%d %H:%M") }}
 </p>
-<h1>{{ run.title }} <span class="badge {{ status }}">{{ status | replace("_", " ") }}</span></h1>
-<p><a href="/tests/{{ run.test_case_id }}/history">Run history</a></p>
+<h1>{{ run.title }} <span class="badge {{ status }}" id="status">{{ status | replace("_", " ") }}</span></h1>
+<p class="muted">Mark each step passed, failed or not run, and write what you saw as evidence.</p>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-{% if not is_latest %}
-  <p class="error">This is an older run. It is read-only: only the latest run can be changed.</p>
-{% endif %}
+
+{# Summary card, like the cards on the sprint board: the left border shows the status colour. #}
+<div class="card board-card {{ status }}-card">
+  <p>
+    <strong>{{ counts.passed }}/{{ counts.total }} steps passed</strong>
+    · {{ counts.failed }} failed · {{ counts.not_run }} not run
+    · <a href="/tests/{{ run.test_case_id }}/history">Run history</a>
+  </p>
+  {% if counts.total %}
+    <div class="progress"><div style="width: {{ (100 * counts.passed / counts.total) | round | int }}%"></div></div>
+  {% endif %}
+  {% if not is_latest %}
+    <p class="error">This is an older run. It is read-only: only the latest run can be changed.</p>
+  {% endif %}
+</div>
 
 <form method="post" action="/runs/{{ run.id }}">
   <div class="card">
@@ -27,10 +40,10 @@
           <td>{{ s.expected }}</td>
           <td>
             {% for value in results %}
-              <label style="font-weight:400; white-space:nowrap">
-                <input type="radio" name="result-{{ s.id }}" value="{{ value }}" style="width:auto"
+              <label class="check" style="white-space:nowrap">
+                <input type="radio" name="result-{{ s.id }}" value="{{ value }}"
                        {% if s.result == value %}checked{% endif %} {% if not is_latest %}disabled{% endif %}>
-                {{ value | replace("_", " ") }}
+                <span class="badge {{ value }}">{{ value | replace("_", " ") }}</span>
               </label>
             {% endfor %}
           </td>
