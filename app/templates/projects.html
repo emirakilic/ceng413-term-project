@@ -1,12 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Projects{% endblock %}
 {% block content %}
-<h1>Projects</h1>
+<div class="page-head">
+  <div>
+    <h1>Projects</h1>
+    <p class="muted">Every project with its epics, requirements, sprints and tests.</p>
+  </div>
+  {% if db_configured %}
+    <div class="actions">
+      {% if include_archived %}
+        <a href="/projects">Hide archived projects</a>
+      {% else %}
+        <a href="/projects?include_archived=true">Show archived projects</a>
+      {% endif %}
+      <button type="button" data-open="new-project">+ New project</button>
+    </div>
+  {% endif %}
+</div>
 
 {% if not db_configured %}
   <p class="error">The database is not configured, so projects cannot be saved.</p>
 {% else %}
-  <div class="card">
+  <div class="card form-panel" id="new-project" {% if not error %}hidden{% endif %}>
     <h2>New project</h2>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <form method="post" action="/projects">
@@ -14,38 +29,40 @@
       <input id="name" name="name" maxlength="120" required>
       <label for="description">Description</label>
       <textarea id="description" name="description" rows="3"></textarea>
-      <button type="submit">Create project</button>
+      <div class="form-buttons">
+        <button type="submit">Create project</button>
+        <button type="button" class="secondary" data-open="new-project">Cancel</button>
+      </div>
     </form>
   </div>
 
   <div class="card">
-        <h2>All projects</h2>
-    {% if include_archived %}
-      <p><a href="/projects">Hide archived projects</a></p>
-    {% else %}
-      <p><a href="/projects?include_archived=true">Show archived projects</a></p>
-    {% endif %}
+    <h2>All projects</h2>
     {% if projects %}
       <table>
-        <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Created</th><th class="right">Go to</th></tr></thead>
         <tbody>
         {% for p in projects %}
           <tr>
             <td>
-  <a href="/projects/{{ p.id }}">{{ p.name }}</a>
-  {% if p.archived %}
-    <span class="badge closed">Archived</span>
-  {% endif %}
-</td>
-            <td>{{ p.description }}</td>
-            <td>{{ p.created_at.strftime("%Y-%m-%d") }}</td>
-            <td><a href="/projects/{{ p.id }}/sprints">Sprints</a> · <a href="/projects/{{ p.id }}/tests">Tests</a></td>
+              <a href="/projects/{{ p.id }}">{{ p.name }}</a>
+              {% if p.archived %}<span class="badge closed">Archived</span>{% endif %}
+              {% if p.description %}<span class="muted clip">{{ p.description }}</span>{% endif %}
+            </td>
+            <td class="muted">{{ p.created_at.strftime("%Y-%m-%d") }}</td>
+            <td>
+              <div class="actions small end">
+                <a href="/projects/{{ p.id }}/requirements">Requirements</a>
+                <a href="/projects/{{ p.id }}/sprints">Sprints</a>
+                <a href="/projects/{{ p.id }}/tests">Tests</a>
+              </div>
+            </td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
     {% else %}
-      <p>No projects yet.</p>
+      <p>No projects yet. Use "+ New project" to create the first one.</p>
     {% endif %}
   </div>
 {% endif %}

@@ -1,12 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Board · {{ sprint.name }}{% endblock %}
 {% block content %}
-<p>
+<p class="crumbs">
   <a href="/projects">Projects</a> /
   <a href="/projects/{{ sprint.project_id }}/sprints">{{ sprint.project_name }} sprints</a> /
   <a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a> / Board
 </p>
-<h1>{{ sprint.name }} board <span class="badge {{ sprint.state }}">{{ sprint.state }}</span></h1>
+<div class="page-head">
+  <div>
+    <h1>{{ sprint.name }} board <span class="badge {{ sprint.state }}">{{ sprint.state }}</span></h1>
+    <p class="muted">Requirements by status. A new test result moves a card right away.</p>
+  </div>
+  <div class="actions">
+    <a href="/sprints/{{ sprint.id }}">Sprint page</a>
+    <a href="/projects/{{ sprint.project_id }}/traceability">Traceability</a>
+  </div>
+</div>
 
 <div class="card">
   <p>

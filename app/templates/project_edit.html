@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Edit project{% endblock %}
 {% block content %}
-<p><a href="/projects/{{ project.id }}">Back to project</a></p>
+<p class="crumbs"><a href="/projects/{{ project.id }}">Back to project</a></p>
 
 <div class="card">
   <h1>Edit project</h1>
@@ -14,7 +14,10 @@
     <label for="description">Description</label>
     <textarea id="description" name="description" rows="3">{{ project.description }}</textarea>
 
-    <button type="submit">Save changes</button>
+    <div class="form-buttons" style="display:flex; gap:.5rem; margin-top:.9rem">
+      <button type="submit" style="margin-top:0">Save changes</button>
+      <div class="actions"><a href="/projects/{{ project.id }}">Cancel</a></div>
+    </div>
   </form>
 </div>
 {% endblock %}

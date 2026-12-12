@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-12 — Lists first, forms open from a button
+
+- **Context:** Every page started with a long form and put the list under it; actions were plain links stacked one per line. The team found this hard to scan.
+- **Decision:** Pages show the list first. Actions are buttons in one row (links inside `.actions` are styled as buttons, so their markup and the tests stay the same). "+ New ..." forms are hidden until their button is pressed and open by themselves when there is an error to show. Epics are ordered by priority.
+- **Consequences:** Same routes and forms, so the server code barely changes. Opening a form needs a few lines of JavaScript in base.html; the form is in the page either way.
+- **Status:** accepted
+
 ### 2026-12-12 — Pebble look: one stylesheet in base.html, no external assets
 
 - **Context:** The plain first layout looked unfinished for a demo; the team wanted a cleaner look with a light and a dark theme. Many tests check exact HTML (class names, `type="radio"` counts).

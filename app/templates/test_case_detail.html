@@ -2,7 +2,7 @@
 {% block title %}{{ test_case.title }}{% endblock %}
 {% block content %}
 {% include "_test_styles.html" %}
-<p>
+<p class="crumbs">
   <a href="/projects">Projects</a> /
   <a href="/projects/{{ test_case.project_id }}">{{ test_case.project_name }}</a> /
   <a href="/projects/{{ test_case.project_id }}/tests">Test cases</a> /
@@ -41,7 +41,29 @@
 </div>
 
 <div class="card">
-  <h2>Steps</h2>
+  <div class="card-head">
+    <h2>Steps</h2>
+    <button type="button" data-open="new-step">+ Add step</button>
+  </div>
+  <div class="card form-panel" id="new-step" hidden>
+    <h2>Add a step</h2>
+    <form method="post" action="/tests/{{ test_case.id }}/steps">
+      <div class="form-grid">
+        <div>
+          <label for="action">Action</label>
+          <textarea id="action" name="action" rows="2" required></textarea>
+        </div>
+        <div>
+          <label for="expected">Expected result</label>
+          <textarea id="expected" name="expected" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="form-buttons">
+        <button type="submit">Add step</button>
+        <button type="button" class="secondary" data-open="new-step">Cancel</button>
+      </div>
+    </form>
+  </div>
   {% if steps %}
     <table>
       <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th>Latest result</th><th></th></tr></thead>
@@ -80,17 +102,6 @@
   {% else %}
     <p>No steps yet.</p>
   {% endif %}
-</div>
-
-<div class="card">
-  <h2>Add a step</h2>
-  <form method="post" action="/tests/{{ test_case.id }}/steps">
-    <label for="action">Action</label>
-    <textarea id="action" name="action" rows="2" required></textarea>
-    <label for="expected">Expected result</label>
-    <textarea id="expected" name="expected" rows="2"></textarea>
-    <button type="submit">Add step</button>
-  </form>
 </div>
 
 <div class="card">

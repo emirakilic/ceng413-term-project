@@ -12,7 +12,8 @@ router = APIRouter(tags=["requirements"])
 
 def get_epic(conn, epic_id: int) -> dict:
     epic = conn.execute(
-        "SELECT id, project_id, title, description FROM epics WHERE id = %s",
+        "SELECT e.id, e.project_id, e.title, e.description, e.priority, p.name AS project_name"
+        " FROM epics e JOIN projects p ON p.id = e.project_id WHERE e.id = %s",
         (epic_id,),
     ).fetchone()
     if epic is None:
@@ -32,6 +33,8 @@ def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse
             "FROM requirements WHERE epic_id = %s ORDER BY id",
             (epic_id,),
         ).fetchall()
+        for requirement in requirements:
+            requirement["status"] = requirement_status_for(conn, requirement["id"])
 
     return templates.TemplateResponse(
         request,
@@ -76,7 +79,10 @@ def requirement_detail(request: Request, requirement_id: int) -> HTMLResponse:
 
     with db.connect() as conn:
         requirement = conn.execute(
-            "SELECT id, epic_id, title, description, acceptance_criteria FROM requirements WHERE id = %s",
+            "SELECT r.id, r.epic_id, r.title, r.description, r.acceptance_criteria,"
+            " e.title AS epic_title, e.project_id, p.name AS project_name"
+            " FROM requirements r JOIN epics e ON e.id = r.epic_id JOIN projects p ON p.id = e.project_id"
+            " WHERE r.id = %s",
             (requirement_id,),
         ).fetchone()
 

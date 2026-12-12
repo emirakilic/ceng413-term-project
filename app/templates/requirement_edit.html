@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Edit requirement{% endblock %}
 {% block content %}
-<p><a href="/requirements/{{ requirement.id }}">Back to requirement</a></p>
+<p class="crumbs"><a href="/requirements/{{ requirement.id }}">Back to requirement</a></p>
 
 <div class="card">
   <h1>Edit requirement</h1>
@@ -17,7 +17,10 @@
     <label for="acceptance_criteria">Acceptance criteria</label>
     <textarea id="acceptance_criteria" name="acceptance_criteria" rows="3">{{ requirement.acceptance_criteria }}</textarea>
 
-    <button type="submit">Save changes</button>
+    <div class="form-buttons" style="display:flex; gap:.5rem; margin-top:.9rem">
+      <button type="submit" style="margin-top:0">Save changes</button>
+      <div class="actions"><a href="/requirements/{{ requirement.id }}">Cancel</a></div>
+    </div>
   </form>
 </div>
 {% endblock %}

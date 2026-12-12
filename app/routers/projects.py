@@ -87,8 +87,17 @@ def project_detail(request: Request, project_id: int, error: str = "") -> HTMLRe
         if project is None:
             raise HTTPException(status_code=404, detail="Project not found")
 
+        # Most important epics first, each with how many requirements it has.
         epics = conn.execute(
-            "SELECT id, title, priority FROM epics WHERE project_id = %s ORDER BY id",
+            """
+            SELECT e.id, e.title, e.description, e.priority,
+                   (SELECT count(*) FROM requirements r WHERE r.epic_id = e.id) AS requirement_count
+            FROM epics e
+            WHERE e.project_id = %s
+            ORDER BY CASE e.priority
+                       WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3
+                     END, e.id
+            """,
             (project_id,),
         ).fetchall()
 

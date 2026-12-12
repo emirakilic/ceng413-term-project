@@ -94,6 +94,55 @@
     .error { color:var(--bad); }
     .muted { color:var(--muted); font-size:.85rem; }
 
+    /* Page header: title on the left, actions on the right */
+    .crumbs { font-size:.85rem; color:var(--muted); margin:0 0 .35rem; }
+    .crumbs a { color:var(--muted); }
+    .crumbs a:hover { color:var(--accent); }
+    .page-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .page-head h1 { margin:0 0 .25rem; }
+    .page-head p { margin:0; }
+    .card-head { display:flex; justify-content:space-between; align-items:center; gap:.75rem; flex-wrap:wrap; margin-bottom:.5rem; }
+    .card-head h2 { margin:0; }
+    .card-head button, .page-head button { margin-top:0; }
+
+    /* Links and buttons in an action row all look like buttons */
+    .actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+    .actions form { margin:0; }
+    .actions button { margin-top:0; }
+    .actions a, button.secondary {
+      display:inline-flex; align-items:center; gap:.35rem; padding:.45rem .9rem; border-radius:9px; border:1px solid var(--line);
+      background:var(--card); color:var(--ink); text-decoration:none; font-weight:600; font-size:.9rem; line-height:1.4; filter:none;
+    }
+    .actions a:hover, button.secondary:hover { border-color:var(--accent); color:var(--accent); }
+    .actions.small a, .actions.small button { padding:.25rem .65rem; font-size:.82rem; }
+    .actions.end { justify-content:flex-end; }
+
+    /* Forms that open from a button */
+    .form-panel { border-color:color-mix(in srgb, var(--accent) 35%, var(--line)); }
+    .form-panel h2 { margin-bottom:.25rem; }
+    .card .form-panel { background:var(--bg); margin:.25rem 0 1rem; }
+    .card .form-panel h2 { font-size:1rem; }
+    .form-panel[hidden], [data-open][hidden] { display:none; }
+    .form-panel .form-buttons { display:flex; gap:.5rem; margin-top:.9rem; }
+    .form-panel .form-buttons button { margin-top:0; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0 1rem; }
+
+    /* Filter bar */
+    .toolbar { display:grid; grid-template-columns:2fr 1.4fr auto auto; gap:.75rem; align-items:end; }
+    .toolbar label { margin-top:0; }
+    .toolbar button { margin-top:0; height:2.55rem; }
+    .toolbar .actions a { height:2.55rem; }
+
+    /* Small helpers */
+    .db-pill { display:inline-flex; align-items:center; gap:.4rem; font-size:.82rem; color:var(--muted); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:.25rem .7rem; }
+    .db-pill::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ok); }
+    .clip { display:block; max-width:34rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .right { text-align:right; }
+    .prio-critical { background:var(--bad-bg); color:var(--bad); }
+    .prio-high { background:var(--wait-bg); color:var(--wait); }
+    .prio-medium { background:var(--accent-soft); color:var(--accent); }
+    .prio-low { background:var(--none-bg); color:var(--none); }
+
     /* Status and state badges */
     .badge { display:inline-block; padding:.12rem .55rem; border-radius:999px; font-size:.78rem; font-weight:600; white-space:nowrap; }
     .passed, .verified { background:var(--ok-bg); color:var(--ok); }
@@ -165,6 +214,7 @@
       .side nav { display:flex; flex-wrap:wrap; gap:.15rem; }
       .side .label, .side .foot { display:none; }
       .board { grid-template-columns:1fr; }
+      .toolbar { grid-template-columns:1fr; }
       .sprint-banner { flex-direction:column; align-items:flex-start; }
     }
   </style>
@@ -180,6 +230,8 @@
   {% set ctx = {"id": test_case.project_id, "name": test_case.project_name or ""} %}
 {% elif run is defined and run and run.project_id is defined %}
   {% set ctx = {"id": run.project_id, "name": run.project_name or ""} %}
+{% elif requirement is defined and requirement and requirement.project_id is defined %}
+  {% set ctx = {"id": requirement.project_id, "name": requirement.project_name or ""} %}
 {% elif epic is defined and epic and epic.project_id is defined %}
   {% set ctx = {"id": epic.project_id, "name": epic.project_name or ""} %}
 {% endif %}
@@ -257,6 +309,27 @@
     });
     show();
   })();
+
+  // Buttons with data-open="some-id" show or hide the form panel with that id.
+  // While the form is open, the "+ New ..." button that opened it is hidden (Cancel closes it again).
+  function syncOpeners(panel) {
+    document.querySelectorAll('[data-open="' + panel.id + '"]').forEach(function (b) {
+      if (!panel.contains(b)) b.hidden = !panel.hidden;
+    });
+  }
+  document.querySelectorAll(".form-panel[id]").forEach(syncOpeners);
+  document.querySelectorAll("[data-open]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var panel = document.getElementById(button.dataset.open);
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      syncOpeners(panel);
+      if (!panel.hidden) {
+        var field = panel.querySelector("input, textarea, select");
+        if (field) field.focus();
+      }
+    });
+  });
 </script>
 </body>
 </html>

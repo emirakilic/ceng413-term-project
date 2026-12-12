@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Edit epic{% endblock %}
 {% block content %}
-<p><a href="/epics/{{ epic.id }}">Back to epic</a></p>
+<p class="crumbs"><a href="/epics/{{ epic.id }}">Back to epic</a></p>
 
 <div class="card">
   <h1>Edit epic</h1>
@@ -23,7 +23,10 @@
       {% endfor %}
     </select>
 
-    <button type="submit">Save changes</button>
+    <div class="form-buttons" style="display:flex; gap:.5rem; margin-top:.9rem">
+      <button type="submit" style="margin-top:0">Save changes</button>
+      <div class="actions"><a href="/epics/{{ epic.id }}">Cancel</a></div>
+    </div>
   </form>
 </div>
 {% endblock %}

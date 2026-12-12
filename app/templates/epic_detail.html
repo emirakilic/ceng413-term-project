@@ -1,38 +1,67 @@
 {% extends "base.html" %}
 {% block title %}{{ epic.title }}{% endblock %}
 {% block content %}
-<p><a href="/projects/{{ epic.project_id }}">Back to project</a></p>
-<h1>{{ epic.title }}</h1>
-<p><a href="/epics/{{ epic.id }}/edit">Edit epic</a></p>
-{% if epic.description %}<p>{{ epic.description }}</p>{% endif %}
+<p class="crumbs">
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ epic.project_id }}">{{ epic.project_name }}</a> / {{ epic.title }}
+</p>
 
-<div class="card">
-  <h2>New requirement</h2>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <form method="post" action="/epics/{{ epic.id }}/requirements">
-    <label for="title">Title</label>
-    <input id="title" name="title" maxlength="120" required>
-
-    <label for="description">Description</label>
-    <textarea id="description" name="description" rows="3"></textarea>
-
-    <label for="acceptance_criteria">Acceptance criteria</label>
-    <textarea id="acceptance_criteria" name="acceptance_criteria" rows="3"></textarea>
-
-    <button type="submit">Create requirement</button>
-  </form>
+<div class="page-head">
+  <div>
+    <h1>{{ epic.title }} <span class="badge prio-{{ epic.priority }}">{{ epic.priority }}</span></h1>
+    {% if epic.description %}<p class="muted">{{ epic.description }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    <a href="/epics/{{ epic.id }}/edit">Edit epic</a>
+    <a href="/projects/{{ epic.project_id }}">Back to project</a>
+  </div>
 </div>
 
 <div class="card">
-  <h2>Requirements</h2>
-  {% for requirement in requirements %}
-    <h3><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></h3>
-    {% if requirement.description %}<p>{{ requirement.description }}</p>{% endif %}
-    {% if requirement.acceptance_criteria %}
-      <p><strong>Acceptance criteria</strong> {{ requirement.acceptance_criteria }}</p>
-    {% endif %}
+  <div class="card-head">
+    <h2>Requirements</h2>
+    <button type="button" data-open="new-requirement">+ New requirement</button>
+  </div>
+  <div class="card form-panel" id="new-requirement" {% if not error %}hidden{% endif %}>
+    <h2>New requirement</h2>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <form method="post" action="/epics/{{ epic.id }}/requirements">
+      <label for="title">Title</label>
+      <input id="title" name="title" maxlength="120" required>
+      <div class="form-grid">
+        <div>
+          <label for="description">Description</label>
+          <textarea id="description" name="description" rows="3"></textarea>
+        </div>
+        <div>
+          <label for="acceptance_criteria">Acceptance criteria</label>
+          <textarea id="acceptance_criteria" name="acceptance_criteria" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="form-buttons">
+        <button type="submit">Create requirement</button>
+        <button type="button" class="secondary" data-open="new-requirement">Cancel</button>
+      </div>
+    </form>
+  </div>
+  {% if requirements %}
+    <table>
+      <thead><tr><th>Requirement</th><th>Acceptance criteria</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for requirement in requirements %}
+          <tr>
+            <td>
+              <a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a>
+              {% if requirement.description %}<span class="muted clip">{{ requirement.description }}</span>{% endif %}
+            </td>
+            <td class="muted">{{ requirement.acceptance_criteria or "—" }}</td>
+            <td><span class="badge {{ requirement.status }}">{{ requirement.status | replace("_", " ") }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% else %}
-    <p>No requirements yet.</p>
-  {% endfor %}
+    <p>No requirements yet. Use "+ New requirement" to write the first one.</p>
+  {% endif %}
 </div>
 {% endblock %}

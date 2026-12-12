@@ -1,12 +1,18 @@
 {% extends "base.html" %}
 {% block title %}History · {{ test_case.title }}{% endblock %}
 {% block content %}
-<p>
+<p class="crumbs">
   <a href="/projects">Projects</a> /
   <a href="/projects/{{ test_case.project_id }}/tests">Test cases</a> /
   <a href="/tests/{{ test_case.id }}">{{ test_case.title }}</a> / History
 </p>
-<h1>{{ test_case.title }}</h1>
+<div class="page-head">
+  <div>
+    <h1>{{ test_case.title }}</h1>
+    <p class="muted">Every run of this test, newest first.</p>
+  </div>
+  <div class="actions"><a href="/tests/{{ test_case.id }}">Back to the test</a></div>
+</div>
 
 <div class="card">
   <h2>Runs</h2>
