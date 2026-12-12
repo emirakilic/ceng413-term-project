@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Project requirements{% endblock %}
+{% block content %}
+<p><a href="/projects/{{ project.id }}">Back to project</a></p>
+<h1>Requirements for {{ project.name }}</h1>
+
+<div class="card">
+  <form method="get" action="/projects/{{ project.id }}/requirements">
+    <label for="q">Search by title</label>
+    <input id="q" name="q" value="{{ q }}">
+
+    <label for="epic_id">Epic</label>
+    <select id="epic_id" name="epic_id">
+      <option value="">All epics</option>
+      {% for epic in epics %}
+        <option value="{{ epic.id }}"{% if epic.id == epic_id %} selected{% endif %}>
+          {{ epic.title }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <button type="submit">Filter</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Results</h2>
+  {% if requirements %}
+    <table>
+      <thead>
+        <tr><th>Epic</th><th>Requirement</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for requirement in requirements %}
+          <tr>
+            <td>{{ requirement.epic_title }}</td>
+            <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
+            <td><span class="badge {{ requirement.status }}">{{ requirement.status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No requirements match</p>
+  {% endif %}
+</div>
+{% endblock %}
