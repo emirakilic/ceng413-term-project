@@ -2,7 +2,7 @@
 {% block title %}Run · {{ run.title }}{% endblock %}
 {% block content %}
 {% include "_test_styles.html" %}
-<p>
+<p class="crumbs">
   <a href="/projects">Projects</a> /
   <a href="/projects/{{ run.project_id }}/tests">Test cases</a> /
   <a href="/tests/{{ run.test_case_id }}">{{ run.title }}</a> / Run {{ run.created_at.strftime("%Y-%m-%d %H:%M") }}

@@ -1,25 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Project requirements{% endblock %}
+{% block title %}Requirements · {{ project.name }}{% endblock %}
 {% block content %}
-<p><a href="/projects/{{ project.id }}">Back to project</a></p>
-<h1>Requirements for {{ project.name }}</h1>
+<p class="crumbs"><a href="/projects">Projects</a> / <a href="/projects/{{ project.id }}">{{ project.name }}</a> / Requirements</p>
+
+<div class="page-head">
+  <div>
+    <h1>Requirements</h1>
+    <p class="muted">Every requirement of {{ project.name }}. Filter by epic or search in the title.</p>
+  </div>
+</div>
 
 <div class="card">
-  <form method="get" action="/projects/{{ project.id }}/requirements">
-    <label for="q">Search by title</label>
-    <input id="q" name="q" value="{{ q }}">
-
-    <label for="epic_id">Epic</label>
-    <select id="epic_id" name="epic_id">
-      <option value="">All epics</option>
-      {% for epic in epics %}
-        <option value="{{ epic.id }}"{% if epic.id == epic_id %} selected{% endif %}>
-          {{ epic.title }}
-        </option>
-      {% endfor %}
-    </select>
-
+  <form method="get" action="/projects/{{ project.id }}/requirements" class="toolbar">
+    <div>
+      <label for="q">Search by title</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="Daily limit">
+    </div>
+    <div>
+      <label for="epic_id">Epic</label>
+      <select id="epic_id" name="epic_id">
+        <option value="">All epics</option>
+        {% for epic in epics %}
+          <option value="{{ epic.id }}"{% if epic.id == epic_id %} selected{% endif %}>
+            {{ epic.title }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
     <button type="submit">Filter</button>
+    <div class="actions"><a href="/projects/{{ project.id }}/requirements">Reset</a></div>
   </form>
 </div>
 
@@ -33,9 +42,9 @@
       <tbody>
         {% for requirement in requirements %}
           <tr>
-            <td>{{ requirement.epic_title }}</td>
+            <td class="muted">{{ requirement.epic_title }}</td>
             <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
-            <td><span class="badge {{ requirement.status }}">{{ requirement.status }}</span></td>
+            <td><span class="badge {{ requirement.status }}">{{ requirement.status | replace("_", " ") }}</span></td>
           </tr>
         {% endfor %}
       </tbody>

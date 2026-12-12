@@ -1,14 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ requirement.title }}{% endblock %}
 {% block content %}
-<p><a href="/epics/{{ requirement.epic_id }}">Back to epic</a></p>
+<p class="crumbs">
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ requirement.project_id }}">{{ requirement.project_name }}</a> /
+  <a href="/epics/{{ requirement.epic_id }}">{{ requirement.epic_title }}</a> / {{ requirement.title }}
+</p>
 
-<h1>{{ requirement.title }}</h1>
-<p><a href="/requirements/{{ requirement.id }}/edit">Edit requirement</a></p>
-<p>Status <span class="badge {{ status }}">{{ status }}</span></p>
-{% if requirement.description %}
-  <p>{{ requirement.description }}</p>
-{% endif %}
+<div class="page-head">
+  <div>
+    <h1>{{ requirement.title }} <span class="badge {{ status }}">{{ status | replace("_", " ") }}</span></h1>
+    {% if requirement.description %}<p class="muted">{{ requirement.description }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    <a href="/requirements/{{ requirement.id }}/edit">Edit requirement</a>
+    <a href="/epics/{{ requirement.epic_id }}">Back to epic</a>
+  </div>
+</div>
 
 <div class="card">
   <h2>Acceptance criteria</h2>
@@ -18,16 +26,19 @@
 <div class="card">
   <h2>Linked tests</h2>
   {% if tests %}
-    <ul>
-      {% for test in tests %}
-        <li>
-          {{ test.title }}
-          <span class="badge {{ test.status }}">{{ test.status }}</span>
-        </li>
-      {% endfor %}
-    </ul>
+    <table>
+      <thead><tr><th>Test case</th><th>Latest result</th></tr></thead>
+      <tbody>
+        {% for test in tests %}
+          <tr>
+            <td><a href="/tests/{{ test.id }}">{{ test.title }}</a></td>
+            <td><span class="badge {{ test.status }}">{{ test.status | replace("_", " ") }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% else %}
-    <p>No linked tests yet.</p>
+    <p>No linked tests yet. Link one from a test case page.</p>
   {% endif %}
 </div>
 {% endblock %}

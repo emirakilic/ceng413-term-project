@@ -1,8 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Overview{% endblock %}
 {% block content %}
-<h1>Overview</h1>
-<p class="muted">Every active project at a glance: from requirements to test cases, sprints and live results.</p>
+<div class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="muted">Every active project at a glance: from requirements to test cases, sprints and live results.</p>
+  </div>
+  {% if db_ok %}<span class="db-pill">Database connected</span>{% endif %}
+</div>
+
+{% if not db_configured %}
+  <div class="card"><p class="error">The database is not configured, so nothing can be saved yet.</p></div>
+{% elif not db_ok %}
+  <div class="card"><p class="error">The database is unreachable right now. Try again in a minute.</p></div>
+{% endif %}
 
 {% if counts %}
   <div class="stats">
@@ -52,20 +63,5 @@
   {% else %}
     <div class="card"><p>No sprint is active right now. Open a project's sprints and move one to active.</p></div>
   {% endfor %}
-
-  <p><a href="/projects">Go to projects</a></p>
 {% endif %}
-
-<div class="card">
-  <h2>System status</h2>
-  <p>Database:
-    {% if not db_configured %}
-      <span class="badge not_run">not configured</span>
-    {% elif db_ok %}
-      <span class="badge passed">connected</span>
-    {% else %}
-      <span class="badge failed">unreachable</span>
-    {% endif %}
-  </p>
-</div>
 {% endblock %}

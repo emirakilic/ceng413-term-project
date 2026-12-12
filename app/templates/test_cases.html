@@ -6,12 +6,35 @@
   <p class="error">The database is not configured, so test cases cannot be saved.</p>
 {% else %}
   {% include "_test_styles.html" %}
-  <p>
+  <p class="crumbs">
     <a href="/projects">Projects</a> /
     <a href="/projects/{{ project.id }}">{{ project.name }}</a> / Test cases
   </p>
-  <h1>Test cases</h1>
-  <p class="muted">Every test of {{ project.name }} with the result of its latest run.</p>
+  <div class="page-head">
+    <div>
+      <h1>Test cases</h1>
+      <p class="muted">Every test of {{ project.name }} with the result of its latest run.</p>
+    </div>
+    <div class="actions">
+      <a href="/projects/{{ project.id }}/traceability">Traceability</a>
+      <button type="button" data-open="new-test">+ New test case</button>
+    </div>
+  </div>
+
+  <div class="card form-panel" id="new-test" {% if not error %}hidden{% endif %}>
+    <h2>New test case</h2>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <form method="post" action="/projects/{{ project.id }}/tests">
+      <label for="title">Title</label>
+      <input id="title" name="title" maxlength="120" required>
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3"></textarea>
+      <div class="form-buttons">
+        <button type="submit">Create test case</button>
+        <button type="button" class="secondary" data-open="new-test">Cancel</button>
+      </div>
+    </form>
+  </div>
 
   <div class="card">
     <p>
@@ -50,20 +73,8 @@
         </tbody>
       </table>
     {% else %}
-      <p>No test cases yet.</p>
+      <p>No test cases yet. Use "+ New test case" to write the first one.</p>
     {% endif %}
-  </div>
-
-  <div class="card">
-    <h2>New test case</h2>
-    {% if error %}<p class="error">{{ error }}</p>{% endif %}
-    <form method="post" action="/projects/{{ project.id }}/tests">
-      <label for="title">Title</label>
-      <input id="title" name="title" maxlength="120" required>
-      <label for="description">Description</label>
-      <textarea id="description" name="description" rows="3"></textarea>
-      <button type="submit">Create test case</button>
-    </form>
   </div>
 {% endif %}
 {% endblock %}
