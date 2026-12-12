@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Traceability · {{ project.name }}{% endblock %}
+{% block content %}
+<p>
+  <a href="/projects">Projects</a> /
+  <a href="/projects/{{ project.id }}">{{ project.name }}</a> / Traceability
+</p>
+<h1>Traceability matrix</h1>
+<p class="muted">Epic → requirement → test case → steps → latest result.</p>
+
+<div class="card">
+  <p>
+    <strong>{{ summary.coverage_percent }}% covered</strong>
+    · {{ summary.covered }} of {{ summary.total }} requirement{{ "" if summary.total == 1 else "s" }} have at least one test
+    · <span class="badge failed">{{ summary.counts.failed }} failed</span>
+    <span class="badge waiting_for_tests">{{ summary.counts.waiting_for_tests }} waiting</span>
+    <span class="badge no_tests">{{ summary.uncovered }} no tests</span>
+    <span class="badge verified">{{ summary.counts.verified }} verified</span>
+  </p>
+  <div class="progress"><div style="width: {{ summary.coverage_percent }}%"></div></div>
+</div>
+
+{% if not rows %}
+  <p>This project has no requirements yet. Add them from an <a href="/projects/{{ project.id }}">epic</a>.</p>
+{% else %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>Epic</th><th>Requirement</th><th>Linked tests (latest run)</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><a href="/epics/{{ r.epic_id }}">{{ r.epic_title }}</a></td>
+            <td><a href="/requirements/{{ r.id }}">{{ r.title }}</a></td>
+            <td>
+              {% if r.tests %}
+                <ul class="trace-tests">
+                  {% for t in r.tests %}
+                    <li>
+                      <span class="badge {{ t.status }}">{{ t.status | replace("_", " ") }}</span>
+                      <a href="/tests/{{ t.id }}">{{ t.title }}</a>
+                      <span class="muted">{{ t.steps.passed }}/{{ t.steps.total }} steps passed{% if t.steps.failed %}, {{ t.steps.failed }} failed{% endif %}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <span class="error">No test covers this requirement</span>
+              {% endif %}
+            </td>
+            <td><span class="badge {{ r.status }}">{{ r.status | replace("_", " ") }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

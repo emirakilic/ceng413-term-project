@@ -11,6 +11,9 @@ This file only gathers the inputs those rules need:
       -> the status of one particular run (the history page uses it)
   linked_tests(conn, requirement_id)
       -> the tests linked to a requirement, each with its status
+  latest_step_counts(conn, test_case_id)
+      -> how many steps passed / failed / were not run in the test's latest run
+         (the traceability page shows it)
 
 Both take an open connection, so a page that shows many statuses can reuse one:
 
@@ -24,7 +27,7 @@ Decisions (also in PRODUCT.md):
     (this also covers steps added after that run).
 """
 
-from app.status import RequirementStatus, TestStatus, requirement_status, test_status
+from app.status import RequirementStatus, StepResult, TestStatus, requirement_status, test_status
 
 
 def latest_run_id(conn, test_case_id: int) -> int | None:
@@ -35,8 +38,12 @@ def latest_run_id(conn, test_case_id: int) -> int | None:
     return row["id"] if row else None
 
 
-def run_status(conn, test_case_id: int, run_id: int) -> TestStatus:
-    """Status of one particular run of a test (used for the latest run and for the history)."""
+def step_results(conn, test_case_id: int, run_id: int | None) -> list[str]:
+    """The result of every step of a test in one run, in step order.
+
+    A step with no result in that run is "not_run". With run_id=None (the test
+    never ran) every step is "not_run".
+    """
     # One row per step of the test, in order. LEFT JOIN keeps steps that have
     # no result in this run; COALESCE turns their missing result into "not_run".
     rows = conn.execute(
@@ -49,7 +56,20 @@ def run_status(conn, test_case_id: int, run_id: int) -> TestStatus:
         """,
         (run_id, test_case_id),
     ).fetchall()
-    return test_status(row["result"] for row in rows)
+    return [row["result"] for row in rows]
+
+
+def run_status(conn, test_case_id: int, run_id: int) -> TestStatus:
+    """Status of one particular run of a test (used for the latest run and for the history)."""
+    return test_status(step_results(conn, test_case_id, run_id))
+
+
+def latest_step_counts(conn, test_case_id: int) -> dict:
+    """Steps of the test's latest run by result: {"passed", "failed", "not_run", "total"}."""
+    results = step_results(conn, test_case_id, latest_run_id(conn, test_case_id))
+    counts = {result.value: results.count(result.value) for result in StepResult}
+    counts["total"] = len(results)
+    return counts
 
 
 def test_case_status(conn, test_case_id: int) -> TestStatus:

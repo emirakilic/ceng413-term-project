@@ -9,6 +9,7 @@
 {% endif %}
 <p><a href="/projects/{{ project.id }}/edit">Edit project</a></p>
 <p><a href="/projects/{{ project.id }}/requirements">All requirements</a></p>
+<p><a href="/projects/{{ project.id }}/traceability">Traceability matrix</a></p>
 {% if project.archived %}
   <form method="post" action="/projects/{{ project.id }}/unarchive">
     <button type="submit">Unarchive project</button>
