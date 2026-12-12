@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-12 — Pebble look: one stylesheet in base.html, no external assets
+
+- **Context:** The plain first layout looked unfinished for a demo; the team wanted a cleaner look with a light and a dark theme. Many tests check exact HTML (class names, `type="radio"` counts).
+- **Decision:** All CSS stays in `app/templates/base.html` with CSS variables for both themes. The theme follows `prefers-color-scheme`; the theme button stores the choice in the browser (`localStorage`), never on the server. No CDN fonts, icon fonts or scripts: icons are inline SVG, the font is the system font.
+- **Consequences:** Pages keep their markup and class names, so the existing tests keep working; nothing new to scan or to load from outside. The theme choice is per browser.
+- **Status:** accepted
+
 ### 2026-12-12 — No delete for projects, epics and requirements; archive instead
 
 - **Context:** The brief asks for archive (FR-01..04), not delete. Every table is linked with `ON DELETE CASCADE`, so deleting an epic would also remove its requirements, their test links, their sprint entries and, through them, the evidence of what was verified.

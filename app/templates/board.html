@@ -30,7 +30,7 @@
         {% for r in column["items"] %}
           <div class="card board-card {{ r.status }}-card">
             <p class="epic">{{ r.epic_title }}</p>
-            <p><strong>{{ r.title }}</strong></p>
+            <p><strong><a href="/requirements/{{ r.id }}">{{ r.title }}</a></strong></p>
             {% if r.tests %}
               <ul>
                 {% for t in r.tests %}

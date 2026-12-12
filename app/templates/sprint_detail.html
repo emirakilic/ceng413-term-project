@@ -28,7 +28,7 @@
       {% for r in requirements %}
         <tr>
           <td>{{ r.epic_title }}</td>
-          <td>{{ r.title }}</td>
+          <td><a href="/requirements/{{ r.id }}">{{ r.title }}</a></td>
           <td><span class="badge {{ r.status }}">{{ r.status | replace("_", " ") }}</span></td>
           <td>
             {% if next_state %}

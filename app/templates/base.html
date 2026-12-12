@@ -3,64 +3,258 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Tracker{% endblock %} · CENG413</title>
+  <title>{% block title %}Pebble{% endblock %} · Pebble</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 18c0-7.5 5.5-13 12-13 6 0 10 4.2 10 9.8C27 21.5 22 27 15.5 27 9 27 5 23.4 5 18z' fill='%23f5b941'/%3E%3Cpath d='M10.5 16.5l4 4 7-8' stroke='%231c1e4f' stroke-width='2.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    // Apply the saved theme before the page is drawn, so it does not flash.
+    // Without a saved choice the page follows the computer's light / dark setting.
+    try {
+      var saved = localStorage.getItem("pebble-theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
   <style>
-    :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --accent:#1f4fd1;
-            --ok:#12805c; --bad:#c4321c; --wait:#a36a00; }
-    * { box-sizing: border-box; }
-    body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-    header { background:#fff; border-bottom:1px solid var(--line); }
-    header .wrap { display:flex; gap:1.5rem; align-items:center; }
-    header strong { font-size:1.05rem; }
-    nav a { color:var(--muted); text-decoration:none; margin-right:1rem; }
-    nav a:hover { color:var(--accent); }
-    .wrap { max-width:960px; margin:0 auto; padding:1rem 1.25rem; }
-    .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; margin:1rem 0; }
+    :root {
+      --bg:#f3f4fb; --card:#ffffff; --field:#ffffff; --line:#e4e6f2; --ink:#191c35; --muted:#646a8a;
+      --accent:#4b4fd6; --accent-ink:#ffffff; --accent-soft:#e9e9ff; --gold:#f5b941;
+      --side:#1c1e4f; --side-ink:#b9bdf0; --side-active:#3b3fa8; --side-box:#272a66;
+      --ok:#1c7a40; --ok-bg:#e3f6ea; --bad:#b42323; --bad-bg:#fde8e8;
+      --wait:#8a5a06; --wait-bg:#fff2d6; --none:#4b5170; --none-bg:#eceef5;
+      color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+      --bg:#0d1020; --card:#161a2e; --field:#1b2036; --line:#272c47; --ink:#e8eaf6; --muted:#9aa0c3;
+      --accent:#7c80f0; --accent-ink:#0d1020; --accent-soft:#23264a;
+      --side:#111331; --side-ink:#a9addf; --side-active:#33379a; --side-box:#1d2055;
+      --ok:#86e0a6; --ok-bg:#123222; --bad:#ff9b9b; --bad-bg:#3d1a1f;
+      --wait:#f5c96a; --wait-bg:#3a2d10; --none:#b6bbd8; --none-bg:#22273f;
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:#0d1020; --card:#161a2e; --field:#1b2036; --line:#272c47; --ink:#e8eaf6; --muted:#9aa0c3;
+        --accent:#7c80f0; --accent-ink:#0d1020; --accent-soft:#23264a;
+        --side:#111331; --side-ink:#a9addf; --side-active:#33379a; --side-box:#1d2055;
+        --ok:#86e0a6; --ok-bg:#123222; --bad:#ff9b9b; --bad-bg:#3d1a1f;
+        --wait:#f5c96a; --wait-bg:#3a2d10; --none:#b6bbd8; --none-bg:#22273f;
+        color-scheme: dark;
+      }
+    }
+
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+    a { color:var(--accent); }
+    h1 { font-size:1.6rem; margin:.25rem 0 .75rem; line-height:1.25; }
+    h2 { font-size:1.1rem; margin:.25rem 0 .75rem; }
+
+    /* Layout: dark sidebar on the left, content on the right */
+    .shell { display:flex; min-height:100vh; }
+    .side { width:230px; flex-shrink:0; background:var(--side); color:var(--side-ink); padding:1.25rem .9rem; display:flex; flex-direction:column; gap:.25rem; }
+    .brand { display:flex; align-items:center; gap:.65rem; margin:0 .4rem 1.4rem; color:#fff; text-decoration:none; }
+    .brand svg { width:34px; height:34px; flex-shrink:0; }
+    .brand strong { display:block; font-size:1.15rem; letter-spacing:.2px; }
+    .brand small { display:block; color:var(--side-ink); font-size:.75rem; }
+    .side .label { margin:1rem .6rem .3rem; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#8d91d4; }
+    .side .label span { text-transform:none; letter-spacing:0; color:#fff; font-size:.85rem; display:block; margin-top:.1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .side nav a { display:flex; align-items:center; gap:.6rem; padding:.5rem .65rem; border-radius:9px; color:var(--side-ink); text-decoration:none; font-size:.92rem; }
+    .side nav a:hover { background:var(--side-box); color:#fff; }
+    .side nav a.on { background:var(--side-active); color:#fff; }
+    .side nav svg { width:17px; height:17px; flex-shrink:0; }
+    .side .foot { margin-top:auto; padding:.75rem; border-radius:10px; background:var(--side-box); font-size:.78rem; line-height:1.45; }
+    .side .foot b { color:#fff; font-weight:600; }
+
+    .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .topbar { display:flex; justify-content:flex-end; padding:.9rem 1.5rem 0; }
+    .theme-toggle { margin:0; display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .75rem; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); font-size:.85rem; }
+    .theme-toggle:hover { border-color:var(--accent); }
+    .theme-toggle svg { width:16px; height:16px; }
+    .wrap { width:100%; max-width:1080px; margin:0 auto; padding:.5rem 1.5rem 1.5rem; }
+    footer { color:var(--muted); font-size:.8rem; padding:1rem 1.5rem 1.5rem; max-width:1080px; width:100%; margin:0 auto; }
+
+    /* Building blocks used by every page */
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.25rem; margin:1rem 0; }
     table { width:100%; border-collapse:collapse; }
-    th, td { text-align:left; padding:.5rem; border-bottom:1px solid var(--line); }
-    label { display:block; margin:.5rem 0 .25rem; font-weight:600; }
-    input, textarea, select { width:100%; padding:.5rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
-    button { margin-top:.75rem; padding:.5rem 1rem; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+    th { text-align:left; padding:.55rem .6rem; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:1px solid var(--line); }
+    td { text-align:left; padding:.6rem; border-bottom:1px solid var(--line); vertical-align:middle; }
+    tbody tr:last-child td { border-bottom:0; }
+    tbody tr:hover td { background:color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+    label { display:block; margin:.6rem 0 .3rem; font-weight:600; font-size:.9rem; }
+    input, textarea, select { width:100%; padding:.55rem .7rem; border:1px solid var(--line); border-radius:9px; font:inherit; background:var(--field); color:var(--ink); }
+    input:focus, textarea:focus, select:focus { outline:2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color:var(--accent); }
+    button { margin-top:.75rem; padding:.5rem 1rem; border:0; border-radius:9px; background:var(--accent); color:var(--accent-ink); font:inherit; font-weight:600; cursor:pointer; }
+    button:hover { filter:brightness(1.08); }
+    td button, td form { margin:0; }
+    /* Actions that hide or remove something look quieter than the main button */
+    form[action$="/archive"] button, form[action$="/unarchive"] button,
+    form[action$="/delete"] button, form[action$="/remove"] button {
+      background:transparent; color:var(--bad); border:1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+    }
+    form[action$="/unarchive"] button { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+    input[type=radio], input[type=checkbox] { width:auto; accent-color:var(--accent); }
     .error { color:var(--bad); }
-    .badge { display:inline-block; padding:.1rem .5rem; border-radius:999px; font-size:.8rem; font-weight:600; }
-    .passed, .verified { background:#e3f4ec; color:var(--ok); }
-    .failed { background:#fbe7e3; color:var(--bad); }
-    .not_run, .waiting_for_tests, .no_tests { background:#fdf3dc; color:var(--wait); }
-    .planned { background:#eef1f6; color:var(--muted); }
-    .active { background:#e6edfb; color:var(--accent); }
-    .closed { background:#eceff3; color:var(--ink); }
-    .board { display:grid; grid-template-columns:repeat(4, 1fr); gap:1rem; align-items:start; }
-    .column h2 { font-size:1rem; }
-    .column .count { color:var(--muted); font-weight:400; }
-    .board-card { margin:.5rem 0; padding:.75rem; border-left:4px solid var(--line); }
-    .board-card p { margin:.2rem 0; }
-    .board-card .epic { color:var(--muted); font-size:.85rem; }
-    .board-card ul { margin:.5rem 0 0; padding-left:1rem; font-size:.9rem; }
-    .failed-card { border-left-color:var(--bad); }
-    .waiting_for_tests-card, .no_tests-card { border-left-color:var(--wait); }
-    .verified-card { border-left-color:var(--ok); }
-    .progress { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
-    .progress div { height:100%; background:var(--ok); }
     .muted { color:var(--muted); font-size:.85rem; }
+
+    /* Status and state badges */
+    .badge { display:inline-block; padding:.12rem .55rem; border-radius:999px; font-size:.78rem; font-weight:600; white-space:nowrap; }
+    .passed, .verified { background:var(--ok-bg); color:var(--ok); }
+    .failed { background:var(--bad-bg); color:var(--bad); }
+    .waiting_for_tests { background:var(--wait-bg); color:var(--wait); }
+    .not_run, .no_tests { background:var(--none-bg); color:var(--none); }
+    .planned { background:var(--none-bg); color:var(--none); }
+    .active { background:var(--accent-soft); color:var(--accent); }
+    .closed { background:var(--none-bg); color:var(--muted); }
+
+    /* Progress bars */
+    .progress { height:8px; background:var(--line); border-radius:999px; overflow:hidden; display:flex; }
+    .progress div { height:100%; background:var(--ok); }
+    .progress .seg-failed { background:var(--bad); }
+    .progress .seg-waiting { background:var(--wait); }
+
+    /* Sprint board: four columns with a coloured strip per card */
+    .board { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:1rem; align-items:start; }
+    .column { background:color-mix(in srgb, var(--line) 35%, transparent); border-radius:14px; padding:.75rem; }
+    .column h2 { font-size:.9rem; margin:.1rem .2rem .4rem; display:flex; justify-content:space-between; }
+    .column .count { color:var(--muted); font-weight:500; background:var(--card); border-radius:999px; padding:0 .5rem; font-size:.8rem; }
+    .board-card { margin:.5rem 0; padding:.75rem .85rem; border-left:4px solid var(--line); border-radius:4px 12px 12px 4px; }
+    .board-card p { margin:.2rem 0; }
+    .board-card .epic { color:var(--muted); font-size:.8rem; }
+    .board-card ul { margin:.5rem 0 0; padding-left:0; list-style:none; font-size:.85rem; }
+    .board-card li { margin:.25rem 0; }
+    .failed-card { border-left-color:var(--bad); }
+    .waiting_for_tests-card { border-left-color:var(--wait); }
+    .no_tests-card { border-left-color:var(--none); }
+    .verified-card { border-left-color:var(--ok); }
+
+    /* Traceability matrix */
     .trace-tests { list-style:none; margin:0; padding:0; }
-    .trace-tests li { margin:.15rem 0; }
-    @media (max-width: 760px) { .board { grid-template-columns:1fr; } }
-    footer { color:var(--muted); font-size:.85rem; }
+    .trace-tests li { margin:.2rem 0; }
+
+    /* Overview page */
+    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:.8rem; margin:1rem 0; }
+    .stat { display:flex; align-items:center; gap:.75rem; margin:0; }
+    .stat .icon { width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .stat .icon svg { width:20px; height:20px; }
+    .stat b { display:block; font-size:1.45rem; line-height:1.1; }
+    .stat span { color:var(--muted); font-size:.82rem; }
+    .i-req { background:var(--accent-soft); color:var(--accent); }
+    .i-test { background:var(--wait-bg); color:var(--wait); }
+    .i-run { background:var(--ok-bg); color:var(--ok); }
+    .i-gap { background:var(--bad-bg); color:var(--bad); }
+    .i-proj { background:var(--none-bg); color:var(--none); }
+    .sprint-banner { background:#4b4fd6; color:#fff; border:0; display:flex; gap:1.25rem; align-items:center; }
+    .sprint-banner a { color:#fff; }
+    .sprint-banner .meta { font-size:.8rem; color:#d8daff; display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+    .sprint-banner .tag { background:var(--gold); color:#1c1e4f; border-radius:999px; padding:0 .55rem; font-weight:600; }
+    .sprint-banner h2 { color:#fff; margin:.35rem 0 .6rem; font-size:1.15rem; }
+    .sprint-banner .progress { background:#3638a8; }
+    .sprint-banner .progress div { background:#86e0a6; }
+    .sprint-banner .progress .seg-failed { background:#ff8f8f; }
+    .sprint-banner .progress .seg-waiting { background:#f5c96a; }
+    .sprint-banner .legend { font-size:.78rem; color:#d8daff; margin-top:.4rem; display:flex; gap:.9rem; flex-wrap:wrap; }
+    .ring { width:84px; height:84px; border-radius:50%; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+            background:conic-gradient(#86e0a6 calc(var(--p) * 1%), #3638a8 0); position:relative; }
+    .ring::before { content:""; position:absolute; inset:8px; border-radius:50%; background:#4b4fd6; }
+    .ring b, .ring small { position:relative; }
+    .ring b { font-size:1.2rem; line-height:1; }
+    .ring small { font-size:.7rem; color:#d8daff; }
+
+    @media (max-width: 860px) {
+      .shell { flex-direction:column; }
+      .side { width:auto; flex-direction:row; flex-wrap:wrap; align-items:center; padding:.75rem; }
+      .brand { margin:0 1rem 0 .2rem; }
+      .side nav { display:flex; flex-wrap:wrap; gap:.15rem; }
+      .side .label, .side .foot { display:none; }
+      .board { grid-template-columns:1fr; }
+      .sprint-banner { flex-direction:column; align-items:flex-start; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <strong>Tracker</strong>
-      <nav>
-        <a href="/">Home</a>
-        <a href="/projects">Projects</a>
+{% set path = request.url.path %}
+{% set ctx = none %}
+{% if project is defined and project and project.id is defined %}
+  {% set ctx = {"id": project.id, "name": project.name} %}
+{% elif sprint is defined and sprint and sprint.project_id is defined %}
+  {% set ctx = {"id": sprint.project_id, "name": sprint.project_name} %}
+{% elif test_case is defined and test_case and test_case.project_id is defined %}
+  {% set ctx = {"id": test_case.project_id, "name": test_case.project_name or ""} %}
+{% elif epic is defined and epic and epic.project_id is defined %}
+  {% set ctx = {"id": epic.project_id, "name": epic.project_name or ""} %}
+{% endif %}
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18c0-7.5 5.5-13 12-13 6 0 10 4.2 10 9.8C27 21.5 22 27 15.5 27 9 27 5 23.4 5 18z" fill="#f5b941"/><path d="M10.5 16.5l4 4 7-8" stroke="#1c1e4f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><strong>Pebble</strong><small>Requirement &amp; test tracker</small></span>
+    </a>
+    <nav aria-label="Main">
+      <a href="/" class="{{ 'on' if path == '/' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Overview
+      </a>
+      <a href="/projects" class="{{ 'on' if path == '/projects' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Projects
+      </a>
+    </nav>
+    {% if ctx %}
+      <div class="label">Project<span>{{ ctx.name }}</span></div>
+      <nav aria-label="Project">
+        <a href="/projects/{{ ctx.id }}" class="{{ 'on' if path == '/projects/' ~ ctx.id else '' }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          Epics
+        </a>
+        <a href="/projects/{{ ctx.id }}/requirements" class="{{ 'on' if path == '/projects/' ~ ctx.id ~ '/requirements' else '' }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
+          Requirements
+        </a>
+        <a href="/projects/{{ ctx.id }}/tests" class="{{ 'on' if path == '/projects/' ~ ctx.id ~ '/tests' else '' }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5-10V3"/><path d="M7.5 14h9"/></svg>
+          Test cases
+        </a>
+        <a href="/projects/{{ ctx.id }}/sprints" class="{{ 'on' if path == '/projects/' ~ ctx.id ~ '/sprints' else '' }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg>
+          Sprints
+        </a>
+        <a href="/projects/{{ ctx.id }}/traceability" class="{{ 'on' if path == '/projects/' ~ ctx.id ~ '/traceability' else '' }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5"/></svg>
+          Traceability
+        </a>
       </nav>
+    {% endif %}
+    <div class="foot"><b>CENG413 · Group</b><br>Pınar, Emira, Baran</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span id="theme-label">Theme</span>
+      </button>
     </div>
-  </header>
-  <main class="wrap">
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="wrap">CENG413 term project · requirements, sprints and tests</footer>
+    <main class="wrap">
+      {% block content %}{% endblock %}
+    </main>
+    <footer>Pebble · CENG413 term project · requirements, sprints and tests</footer>
+  </div>
+</div>
+<script>
+  // Theme button: switch between light and dark and remember the choice in this browser.
+  (function () {
+    var root = document.documentElement;
+    var label = document.getElementById("theme-label");
+    function current() {
+      if (root.dataset.theme) return root.dataset.theme;
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    function show() { label.textContent = current() === "dark" ? "Light" : "Dark"; }
+    document.getElementById("theme-toggle").addEventListener("click", function () {
+      root.dataset.theme = current() === "dark" ? "light" : "dark";
+      try { localStorage.setItem("pebble-theme", root.dataset.theme); } catch (e) {}
+      show();
+    });
+    show();
+  })();
+</script>
 </body>
 </html>

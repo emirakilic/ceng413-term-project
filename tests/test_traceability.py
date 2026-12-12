@@ -165,3 +165,10 @@ def test_unknown_project_returns_404(client, clean_db):
 
 def test_returns_503_without_database(client, no_db):
     assert client.get("/projects/1/traceability").status_code == 503
+
+
+def test_summary_wording_for_a_single_requirement(client, project_id):
+    make_requirement(project_id, "Daily limit")
+    assert (
+        "0 of 1 requirement has at least one test" in client.get(f"/projects/{project_id}/traceability").text
+    )

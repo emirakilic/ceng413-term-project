@@ -10,12 +10,11 @@ so the platform's probes always get an answer.
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app import db
-from app.routers import board, epics, projects, requirements, runs, sprints, test_cases, traceability
-from app.templating import templates
+from app.routers import board, epics, home, projects, requirements, runs, sprints, test_cases, traceability
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("tracker")
@@ -36,7 +35,7 @@ async def lifespan(_app: FastAPI):
     log.info("shutdown: done")
 
 
-app = FastAPI(title="Requirement, Sprint and Test Tracker", lifespan=lifespan)
+app = FastAPI(title="Pebble - requirement, sprint and test tracker", lifespan=lifespan)
 
 
 # --- Health probes (no login, no database work for liveness) ----------------
@@ -59,17 +58,9 @@ def readyz() -> JSONResponse:
 
 
 # --- Pages ------------------------------------------------------------------
+# The overview page (/) lives in app/routers/home.py; every area has its own router.
 
-
-@app.get("/", response_class=HTMLResponse)
-def home(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request,
-        "index.html",
-        {"db_configured": db.is_configured(), "db_ok": db.ping()},
-    )
-
-
+app.include_router(home.router)
 app.include_router(projects.router)
 app.include_router(sprints.router)
 app.include_router(epics.router)

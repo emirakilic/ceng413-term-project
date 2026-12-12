@@ -14,6 +14,7 @@
 | FR-09..13 | shipped | Test case listele, oluştur, detay; adım ekle/düzenle/sil/sırala; gereksinime bağla; kopyala (adımlar ve bağlantılarla, "Copy of ...") | `app/routers/test_cases.py` | FR-05..08 | — | `app/schema.sql` |
 | FR-14..17 | shipped | Sprint oluştur, gereksinim ekle/çıkar, sprint durumları (planned → active → closed) | `app/routers/sprints.py` | FR-05..08 | — | `app/routers/sprints.py` |
 | TRACE | shipped | İzlenebilirlik matrisi (`/projects/{id}/traceability`): her gereksinim, bağlı testleri, en son çalıştırmanın sonucu ve geçen adım sayısıyla; testi olmayan gereksinim işaretlenir, üstte kapsama oranı | `app/routers/traceability.py` | STATUS, FR-05..11 | — | `app/status_queries.py` |
+| UI | shipped | Pebble arayüzü: sol menü (proje sayfalarında proje menüsü), açık/koyu tema (bilgisayarın ayarını izler, tema butonu seçimi tarayıcıda saklar), ana sayfada sayılar ve aktif sprintlerin ilerlemesi; sprint sayfası ve panoda gereksinim adları detaya link | `app/templates/base.html`, `app/routers/home.py` | STATUS, FR-14..24 | — | `app/templates/base.html` |
 | FR-18..24 | shipped | Test çalıştır (`/tests/{id}/runs`), adım sonucu ve kanıt gir (`/runs/{id}`), durum rozeti; sprint panosu (`/sprints/{id}/board`) ve test geçmişi (`/tests/{id}/history`) | `app/routers/runs.py`, `app/routers/board.py` | STATUS, FR-09..17 | — | `app/status.py` |
 
 ## Status values
