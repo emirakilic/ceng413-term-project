@@ -1,5 +1,5 @@
 """Test cases of a project: list and create (FR-09), detail page and ordered steps (FR-10),
-links to the requirements a test covers (FR-11).
+links to the requirements a test covers (FR-11) and copying a test (FR-12).
 
 Built with the same pattern as app/routers/projects.py:
 GET shows the page, POST validates the form, writes a row and redirects (303).
@@ -311,3 +311,37 @@ def test_case_link_requirements(
                 (test_case_id, rid),
             )
     return back_to_test(test_case_id)
+
+
+# ---------------------------------------------------------------------------
+# Copy a test case (FR-12)
+#
+# The copy gets a new title ("Copy of ..."), its own copies of the steps and the
+# same requirement links. Runs and results are NOT copied: the copy has not run yet.
+# ---------------------------------------------------------------------------
+
+
+@router.post("/tests/{test_case_id}/copy")
+def test_case_copy(test_case_id: int) -> RedirectResponse:
+    require_db()
+    # Everything happens in one connection = one transaction: if any statement fails,
+    # nothing is saved, so there is never a half-made copy.
+    with db.connect() as conn:
+        original = get_test_case(conn, test_case_id)
+        title = ("Copy of " + original["title"])[:TITLE_MAX]  # stay inside the title limit
+        new_id = conn.execute(
+            "INSERT INTO test_cases (project_id, title, description) VALUES (%s, %s, %s) RETURNING id",
+            (original["project_id"], title, original["description"]),
+        ).fetchone()["id"]
+        # INSERT ... SELECT: new rows for the copy, filled from the original's rows.
+        conn.execute(
+            "INSERT INTO test_steps (test_case_id, position, action, expected)"
+            " SELECT %s, position, action, expected FROM test_steps WHERE test_case_id = %s",
+            (new_id, test_case_id),
+        )
+        conn.execute(
+            "INSERT INTO test_case_requirements (test_case_id, requirement_id)"
+            " SELECT %s, requirement_id FROM test_case_requirements WHERE test_case_id = %s",
+            (new_id, test_case_id),
+        )
+    return back_to_test(new_id)

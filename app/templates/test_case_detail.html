@@ -9,11 +9,16 @@
 <h1>{{ test_case.title }} <span class="badge {{ status }}">{{ status | replace("_", " ") }}</span></h1>
 {% if test_case.description %}<p>{{ test_case.description }}</p>{% endif %}
 <p><a href="/tests/{{ test_case.id }}/history">Run history</a></p>
-{% if steps %}
-  <form method="post" action="/tests/{{ test_case.id }}/runs">
-    <button type="submit">Run this test</button>
+<div style="display:flex; gap:.5rem">
+  {% if steps %}
+    <form method="post" action="/tests/{{ test_case.id }}/runs">
+      <button type="submit">Run this test</button>
+    </form>
+  {% endif %}
+  <form method="post" action="/tests/{{ test_case.id }}/copy">
+    <button type="submit">Copy this test</button>
   </form>
-{% endif %}
+</div>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
