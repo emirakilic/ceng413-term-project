@@ -1,15 +1,17 @@
 {# Small extras shared by the test pages (test list, test detail, run).
    They reuse the colours and classes of base.html (Emira's board style);
-   base.html itself is not changed. #}
+   base.html itself is not changed.
+   Colours are theme variables, so the pages also work in the dark theme.
+   The value after the comma is a fallback for a base.html that does not define that variable. #}
 <style>
   .passed-card { border-left-color: var(--ok); }
-  .not_run-card { border-left-color: var(--wait); }
+  .not_run-card { border-left-color: var(--none, var(--wait)); }
   .actions { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
   .actions form { margin:0; }
   .actions button, button.small { margin-top:0; }
   button.small { padding:.2rem .6rem; font-size:.85rem; }
-  button.light { background:#fff; color:var(--accent); border:1px solid var(--line); }
-  button.danger { background:#fff; color:var(--bad); border:1px solid var(--line); }
+  button.light { background:var(--card, #fff); color:var(--accent); border:1px solid var(--line); }
+  button.danger { background:var(--card, #fff); color:var(--bad); border:1px solid var(--line); }
   .check { font-weight:400; display:flex; gap:.5rem; align-items:center; }
   .check input { width:auto; }
 </style>
