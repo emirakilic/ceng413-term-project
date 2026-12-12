@@ -1,0 +1,15 @@
+{# Small extras shared by the test pages (test list, test detail, run).
+   They reuse the colours and classes of base.html (Emira's board style);
+   base.html itself is not changed. #}
+<style>
+  .passed-card { border-left-color: var(--ok); }
+  .not_run-card { border-left-color: var(--wait); }
+  .actions { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .actions form { margin:0; }
+  .actions button, button.small { margin-top:0; }
+  button.small { padding:.2rem .6rem; font-size:.85rem; }
+  button.light { background:#fff; color:var(--accent); border:1px solid var(--line); }
+  button.danger { background:#fff; color:var(--bad); border:1px solid var(--line); }
+  .check { font-weight:400; display:flex; gap:.5rem; align-items:center; }
+  .check input { width:auto; }
+</style>

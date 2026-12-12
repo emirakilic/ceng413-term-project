@@ -88,6 +88,9 @@ def run_page(request: Request, run_id: int, error: str = "") -> HTMLResponse:
         steps = run_steps(conn, run_id, run["test_case_id"])
         status = run_status(conn, run["test_case_id"], run_id)
         is_latest = latest_run_id(conn, run["test_case_id"]) == run_id
+    # How many steps have each result, for the summary card (counting only; the status is above).
+    counts = {value: sum(1 for s in steps if s["result"] == value) for value in ALLOWED_RESULTS}
+    counts["total"] = len(steps)
     return templates.TemplateResponse(
         request,
         "run.html",
@@ -96,6 +99,7 @@ def run_page(request: Request, run_id: int, error: str = "") -> HTMLResponse:
             "steps": steps,
             "status": status,
             "is_latest": is_latest,
+            "counts": counts,
             "results": ALLOWED_RESULTS,
             "error": error,
         },

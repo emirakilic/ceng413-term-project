@@ -1,6 +1,7 @@
 """Tests for the test detail page and its ordered steps (FR-10)."""
 
 from app import db
+from tests.factories import run
 
 
 def make_test_case(title: str = "Login with wrong password") -> int:
@@ -206,3 +207,18 @@ def test_moving_does_not_touch_other_tests(client, clean_db):
 def test_unknown_step_returns_404(client, clean_db):
     for path in ["edit", "delete", "up", "down"]:
         assert client.post(f"/steps/999/{path}", data={"action": "x"}).status_code == 404
+
+
+def test_detail_page_shows_latest_result_of_each_step(client, clean_db):
+    test_id = make_test_case()
+    for action in ["A", "B"]:
+        add_step(client, test_id, action)
+    page = client.get(f"/tests/{test_id}").text
+    assert "Not run yet" in page
+
+    run(test_id, "passed", "failed")
+    page = client.get(f"/tests/{test_id}").text
+    assert 'class="badge failed" id="status"' in page
+    assert "1/2 steps passed, 1 failed" in page
+    assert page.count('<td><span class="badge passed">passed</span></td>') == 1
+    assert page.count('<td><span class="badge failed">failed</span></td>') == 1
