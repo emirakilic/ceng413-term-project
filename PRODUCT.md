@@ -20,6 +20,7 @@ ve sprintin durumu yeniden hesaplanır.
 ## Rules (agreed with the vibe-coder)
 
 - **İzlenebilirlik:** epic → gereksinim → test case → adım → sonuç.
+- **İzlenebilirlik matrisi:** proje başına bir sayfa (`/projects/{id}/traceability`). Her gereksinim; epic'i, bağlı testleri, her testin en son çalıştırmasındaki sonucu ve kaç adımın geçtiğiyle tek satırda görünür. Hiç testi olmayan gereksinim "No test covers this requirement" ile işaretlenir (kapsama boşluğu). Kapsama oranı = en az bir testi olan gereksinim / toplam gereksinim. Matris saklanmaz, her açılışta hesaplanır.
 - **Test durumu:** herhangi bir adım kaldıysa test kaldı; tüm adımlar geçtiyse test geçti.
 - **Gereksinim durumu:** tüm testleri geçtiyse "verified"; herhangi bir testi kaldıysa "failed";
   bazı testleri henüz çalışmadıysa "waiting for tests".
@@ -38,6 +39,7 @@ ve sprintin durumu yeniden hesaplanır.
 - **Test çalıştırma:** "Run this test" yeni bir çalıştırma açar (adımı olmayan test çalıştırılamaz). Her adım için passed / failed / not run ve kanıt notu girilir; boş bırakılan adım "not run" kaydedilir. Geçersiz bir sonuç değeri gelirse hiçbir şey kaydedilmez. Aynı çalıştırma tekrar kaydedilirse sonuçlar güncellenir.
 - **Sadece en son çalıştırma değiştirilebilir:** eski çalıştırmalar geçmiştir ve salt okunurdur; yoksa geçmişteki kırmızı bir sonuç sonradan sessizce yeşile çevrilebilirdi.
 - **Sonucu olan adım silinemez:** silmek eski sonuçları da silerdi ve kalmış bir test sessizce "passed" olabilirdi.
+- **Proje, epic ve gereksinim silinmez:** projeler arşivlenir (geri alınabilir). Şemada her şey `ON DELETE CASCADE` ile bağlı olduğu için silme; bağlı testleri, sprint kayıtlarını ve sonuç geçmişini de götürür, izlenebilirlik bozulurdu.
 - **Sonucu olan adımı düzenlemek:** izinli, ama eski sonuçlar artık yeni metne göre okunur. Adımın anlamı değişecekse eskisini düzenlemek yerine yeni adım eklenmeli.
 
 ## Out of scope (for now)
