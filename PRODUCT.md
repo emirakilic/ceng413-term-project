@@ -46,4 +46,6 @@ ve sprintin durumu yeniden hesaplanır.
 
 - Giriş ve rol bazlı yetki (opsiyonel; zorunlu kısım bitince).
 - Kanıt dosyası yükleme (opsiyonel).
+- Audit log: kim, ne zaman, neyi değiştirdi (opsiyonel).
+- Bu opsiyonel özelliklerin tıklanabilir tasarım prototipi `docs/design/pebble-prototype.html` dosyasında. Sahte veriyle çalışır, arka ucu yoktur; tarayıcıda açılır.
 - AI özellikleri (opsiyonel).
