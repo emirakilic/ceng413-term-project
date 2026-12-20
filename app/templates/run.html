@@ -59,4 +59,47 @@
     {% if is_latest %}<button type="submit">Save results</button>{% endif %}
   </div>
 </form>
+
+{# Evidence files: outside the results form (a form cannot hold another form). #}
+{% set me = request.state.user if request.state.user is defined else none %}
+{% set can_attach = is_latest and me and me.role in ["admin", "qa"] %}
+<div class="card" id="files">
+  <h2>Evidence files</h2>
+  <p class="muted">Screenshots or PDFs for each step: PNG, JPEG, WebP or PDF, at most 5 MB.</p>
+  <table>
+    <thead><tr><th>#</th><th>Step</th><th>Files</th>{% if can_attach %}<th>Attach</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for s in steps %}
+      <tr>
+        <td>{{ s.position }}</td>
+        <td>{{ s.action }}</td>
+        <td>
+          {% for f in s.files %}
+            <div class="file">
+              {% if f.content_type.startswith("image/") %}
+                <a href="/attachments/{{ f.id }}" target="_blank" rel="noopener"><img src="/attachments/{{ f.id }}" alt="{{ f.filename }}" loading="lazy"></a>
+              {% endif %}
+              <a href="/attachments/{{ f.id }}" target="_blank" rel="noopener">{{ f.filename }}</a>
+              <span class="muted">{{ (f.size_bytes / 1024) | round(0) | int }} KB</span>
+              {% if me and me.role == "admin" %}
+                <form method="post" action="/attachments/{{ f.id }}/delete" class="inline"><button type="submit" class="link-danger">Delete</button></form>
+              {% endif %}
+            </div>
+          {% else %}
+            <span class="muted">No files</span>
+          {% endfor %}
+        </td>
+        {% if can_attach %}
+          <td>
+            <form method="post" action="/runs/{{ run.id }}/steps/{{ s.id }}/attachments" enctype="multipart/form-data" class="attach">
+              <input type="file" name="file" accept="image/png,image/jpeg,image/webp,application/pdf" required aria-label="File for step {{ s.position }}">
+              <button type="submit">Attach</button>
+            </form>
+          </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

@@ -187,6 +187,8 @@ PERMISSIONS = [
     (r"/steps/\d+/delete", ADMIN),
     (r"/tests/\d+/runs", RUN_TESTS),
     (r"/runs/\d+", RUN_TESTS),
+    (r"/runs/\d+/steps/\d+/attachments", RUN_TESTS),
+    (r"/attachments/\d+/delete", ADMIN),
     (r"/members", ADMIN),
     (r"/members/\d+/(role|active)", ADMIN),
 ]

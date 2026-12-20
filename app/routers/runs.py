@@ -96,6 +96,13 @@ def run_page(request: Request, run_id: int, error: str = "") -> HTMLResponse:
         steps = run_steps(conn, run_id, run["test_case_id"])
         status = run_status(conn, run["test_case_id"], run_id)
         is_latest = latest_run_id(conn, run["test_case_id"]) == run_id
+        files = conn.execute(
+            "SELECT id, test_step_id, filename, content_type, size_bytes FROM attachments"
+            " WHERE test_run_id = %s ORDER BY id",
+            (run_id,),
+        ).fetchall()
+    for s in steps:
+        s["files"] = [f for f in files if f["test_step_id"] == s["id"]]
     # How many steps have each result, for the summary card (counting only; the status is above).
     counts = {value: sum(1 for s in steps if s["result"] == value) for value in ALLOWED_RESULTS}
     counts["total"] = len(steps)

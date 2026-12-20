@@ -279,11 +279,14 @@ def step_delete(request: Request, step_id: int) -> RedirectResponse:
         old = conn.execute("SELECT action, expected FROM test_steps WHERE id = %s", (step_id,)).fetchone()
         # A step that already has results in a run must stay: deleting it would also delete
         # those results (ON DELETE CASCADE), and a failed test could silently turn passed.
+        # Evidence files count too: deleting the step would delete them as well.
         has_results = conn.execute(
-            "SELECT 1 FROM step_results WHERE test_step_id = %s LIMIT 1", (step_id,)
+            "SELECT 1 FROM step_results WHERE test_step_id = %s"
+            " UNION ALL SELECT 1 FROM attachments WHERE test_step_id = %s LIMIT 1",
+            (step_id, step_id),
         ).fetchone()
         if has_results:
-            return back_to_test(step["test_case_id"], "This step has results and cannot be deleted")
+            return back_to_test(step["test_case_id"], "This step has results or files and cannot be deleted")
         conn.execute("DELETE FROM test_steps WHERE id = %s", (step_id,))
         audit.record(
             conn,
