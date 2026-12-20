@@ -4,7 +4,7 @@ import secrets
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth, db
+from app import auth, db, main
 from app.main import app
 
 # One password hash for every test user: scrypt is slow on purpose, so hash only once.
@@ -24,6 +24,14 @@ def make_user(role: str = "admin", email: str | None = None, name: str | None = 
 def sign_in(c: TestClient, user_id: int) -> TestClient:
     c.cookies.set(auth.SESSION_COOKIE, auth.make_session(user_id))
     return c
+
+
+@pytest.fixture(autouse=True)
+def no_double_submit_window(monkeypatch):
+    """Tests send the same form twice on purpose (e.g. "move up" twice); only
+    tests/test_double_submit.py turns the double-submit guard on."""
+    monkeypatch.setattr(main, "DUPLICATE_WINDOW", 0.0)
+    main._recent_posts.clear()
 
 
 @pytest.fixture()

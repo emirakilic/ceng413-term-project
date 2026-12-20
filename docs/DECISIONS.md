@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-21 — One click saves once (double submit)
+
+- **Context:** In other groups' demos, pressing "Save" several times quickly created the same row many times, and the teacher tries this.
+- **Decision:** Two layers. In the browser (base.html), a POST form is sent once until the next page arrives. On the server (middleware in `app/main.py`), a POST with the same user, path and body as one in the last 1.5 seconds is not run; the browser goes back to the form's page. The key is a SHA-256 of the three, kept in memory; for a file upload the random multipart boundary is taken out first, so the same file sent twice gives the same key. A POST bigger than 6 MB (one 5 MB file plus fields) or without a length is refused with 413 before it is read, so the guard never loads a large request into memory.
+- **Consequences:** Works without JavaScript and against scripts too. The memory is per app instance, which is enough with our one instance; with several instances a database table would be needed. Pressing the same "move up" button twice within 1.5 s counts once.
+- **Status:** accepted
+
 ### 2026-12-21 — Evidence files in Postgres, type from the file's first bytes
 
 - **Context:** The teacher expects screenshots as evidence. On VibeHub the disk is wiped on every restart; object storage (MinIO) would be a new component and a new package two days before the demo.
