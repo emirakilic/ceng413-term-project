@@ -85,6 +85,12 @@ CREATE TABLE IF NOT EXISTS test_runs (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- A run can be cancelled instead of finished (the cancel page comes in its own change).
+-- A cancelled run stays in the history but never counts for a status (app/status_queries.py).
+-- ADD COLUMN IF NOT EXISTS keeps this file safe to run again on an existing database.
+ALTER TABLE test_runs ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'in_progress'
+    CHECK (status IN ('in_progress', 'finished', 'cancelled'));
+
 -- Result of one step inside one run.
 CREATE TABLE IF NOT EXISTS step_results (
     id          SERIAL PRIMARY KEY,

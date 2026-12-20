@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-20 — Cancelled runs never count; sprint progress is calculated
+
+- **Context:** Runs can now be cancelled (with a reason). The home page also needs a daily "verified" line per sprint.
+- **Decision:** `test_runs.status` says whether a run was cancelled. Statuses come from the newest run that was not cancelled (`counted_run_id`); `latest_run_id` stays the newest run of all, so only that one can be changed and cancelling never reopens an older run. Sprint progress is calculated from the run history with the same rules (`app/progress.py`); nothing is stored and the day ends at midnight Türkiye time (fixed UTC+3).
+- **Consequences:** One rule for every page. The chart uses today's links and the results runs have now, so a past day can change if a result is edited later; fine for a sprint view, not an audit record.
+- **Status:** accepted
+
 ### 2026-12-12 — Lists first, forms open from a button
 
 - **Context:** Every page started with a long form and put the list under it; actions were plain links stacked one per line. The team found this hard to scan.

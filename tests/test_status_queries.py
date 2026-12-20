@@ -6,8 +6,15 @@ The helpers below insert rows directly, because the test-case and run pages
 
 from app import db
 from app.status import RequirementStatus, TestStatus
-from app.status_queries import requirement_status_for, test_case_status
-from tests.factories import add_step, make_requirement, make_test, run
+from app.status_queries import (
+    counted_run_id,
+    latest_run_id,
+    latest_step_counts,
+    requirement_status_for,
+    run_history,
+    test_case_status,
+)
+from tests.factories import add_step, cancel, make_requirement, make_test, run
 
 
 def status_of_test(test_case_id: int) -> TestStatus:
@@ -117,3 +124,57 @@ def test_sprint_page_shows_requirement_status(client, project_id):
 
     page = client.get(f"/sprints/{sprint_id}")
     assert 'class="badge failed">failed</span>' in page.text
+
+
+# --- Cancelled runs ---------------------------------------------------------------------
+
+
+def test_cancelled_run_does_not_count_the_run_before_it_does(project_id):
+    tc = make_test(project_id, steps=2)
+    run(tc, "passed", "passed")
+    cancel(run(tc, "failed"))
+    assert status_of_test(tc) is TestStatus.PASSED
+
+
+def test_only_cancelled_runs_means_not_run(project_id):
+    tc = make_test(project_id, steps=2)
+    cancel(run(tc, "passed", "passed"))
+    assert status_of_test(tc) is TestStatus.NOT_RUN
+
+
+def test_step_counts_come_from_the_counted_run(project_id):
+    tc = make_test(project_id, steps=2)
+    run(tc, "passed", "failed")
+    cancel(run(tc, "passed", "passed"))
+    with db.connect() as conn:
+        counts = latest_step_counts(conn, tc)
+    assert counts == {"passed": 1, "failed": 1, "not_run": 0, "total": 2}
+
+
+def test_cancelled_run_is_still_the_latest_run(project_id):
+    """Cancelling the newest run must not make the older one editable again."""
+    tc = make_test(project_id, steps=1)
+    run(tc, "passed")
+    newest = run(tc, "failed")
+    cancel(newest)
+    with db.connect() as conn:
+        assert latest_run_id(conn, tc) == newest
+        assert counted_run_id(conn, tc) != newest
+
+
+def test_requirement_ignores_cancelled_runs(project_id):
+    req = make_requirement(project_id)
+    tc = make_test(project_id, steps=1, requirement_id=req)
+    run(tc, "passed")
+    cancel(run(tc, "failed"))
+    assert status_of_requirement(req) is RequirementStatus.VERIFIED
+
+
+def test_run_history_is_oldest_first_without_cancelled_runs(project_id):
+    tc = make_test(project_id, steps=1)
+    run(tc, "failed")
+    cancel(run(tc, "passed"))
+    run(tc, "passed")
+    with db.connect() as conn:
+        history = run_history(conn, tc)
+    assert [status for _, status in history] == [TestStatus.FAILED, TestStatus.PASSED]

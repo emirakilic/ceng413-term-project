@@ -26,7 +26,8 @@
 | HTTP routes | `app/routers/*.py` | One file per area |
 | Database | `app/db.py`, `app/schema.sql` | Per-call connections from `DATABASE_URL` |
 | Status logic | `app/status.py` | Pure functions, no DB |
-| Status from DB | `app/status_queries.py` | Takes an open connection; latest run counts |
+| Status from DB | `app/status_queries.py` | Takes an open connection; the latest run that was not cancelled counts |
+| Sprint progress | `app/progress.py` | Verified requirements per day, calculated from the run history; shown on the home page |
 | Sprint board, test history | `app/routers/board.py` | Reads statuses from `status_queries.py`; no writes |
 | Overview page (/) | `app/routers/home.py` | Counts and active sprints; works without a database |
 | Look and feel, theme | `app/templates/base.html` | All CSS and the theme script in one place; no external fonts or scripts |

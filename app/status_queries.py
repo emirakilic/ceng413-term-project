@@ -4,7 +4,7 @@ The rules themselves live in app/status.py (pure functions, no database).
 This file only gathers the inputs those rules need:
 
   test_case_status(conn, test_case_id)
-      -> the status of the test's LATEST run
+      -> the status of the test's latest COUNTED run (cancelled runs do not count)
   requirement_status_for(conn, requirement_id)
       -> the status of a requirement, from the statuses of its linked tests
   run_status(conn, test_case_id, run_id)
@@ -12,8 +12,10 @@ This file only gathers the inputs those rules need:
   linked_tests(conn, requirement_id)
       -> the tests linked to a requirement, each with its status
   latest_step_counts(conn, test_case_id)
-      -> how many steps passed / failed / were not run in the test's latest run
+      -> how many steps passed / failed / were not run in the test's latest counted run
          (the traceability page shows it)
+  run_history(conn, test_case_id)
+      -> (started at, status) of every counted run, oldest first (sprint progress uses it)
 
 Both take an open connection, so a page that shows many statuses can reuse one:
 
@@ -22,6 +24,9 @@ Both take an open connection, so a page that shows many statuses can reuse one:
 
 Decisions (also in PRODUCT.md):
   - Only the latest run of a test counts; older runs are history.
+  - A cancelled run never counts: the latest run that was NOT cancelled decides the status.
+    latest_run_id still returns the newest run of all, because only that one may be
+    changed (app/routers/runs.py), so cancelling a run never reopens an older one.
   - A test that has never run is "not_run".
   - A step without a result in the latest run counts as "not_run"
     (this also covers steps added after that run).
@@ -31,8 +36,19 @@ from app.status import RequirementStatus, StepResult, TestStatus, requirement_st
 
 
 def latest_run_id(conn, test_case_id: int) -> int | None:
+    """The newest run of a test, cancelled or not. Only this run may be changed (runs.py)."""
     row = conn.execute(
         "SELECT id FROM test_runs WHERE test_case_id = %s ORDER BY created_at DESC, id DESC LIMIT 1",
+        (test_case_id,),
+    ).fetchone()
+    return row["id"] if row else None
+
+
+def counted_run_id(conn, test_case_id: int) -> int | None:
+    """The newest run that counts for the status: the newest one that was not cancelled."""
+    row = conn.execute(
+        "SELECT id FROM test_runs WHERE test_case_id = %s AND status <> 'cancelled'"
+        " ORDER BY created_at DESC, id DESC LIMIT 1",
         (test_case_id,),
     ).fetchone()
     return row["id"] if row else None
@@ -65,22 +81,35 @@ def run_status(conn, test_case_id: int, run_id: int) -> TestStatus:
 
 
 def latest_step_counts(conn, test_case_id: int) -> dict:
-    """Steps of the test's latest run by result: {"passed", "failed", "not_run", "total"}."""
-    results = step_results(conn, test_case_id, latest_run_id(conn, test_case_id))
+    """Steps of the test's latest counted run by result: {"passed", "failed", "not_run", "total"}."""
+    results = step_results(conn, test_case_id, counted_run_id(conn, test_case_id))
     counts = {result.value: results.count(result.value) for result in StepResult}
     counts["total"] = len(results)
     return counts
 
 
 def test_case_status(conn, test_case_id: int) -> TestStatus:
-    """Status of a test = status of its latest run; never run = not_run."""
-    run_id = latest_run_id(conn, test_case_id)
+    """Status of a test = status of its latest counted run; never run (or only cancelled runs) = not_run."""
+    run_id = counted_run_id(conn, test_case_id)
     if run_id is None:
         return TestStatus.NOT_RUN
     return run_status(conn, test_case_id, run_id)
 
 
 test_case_status.__test__ = False  # the name starts with "test_"; this is not a pytest test
+
+
+def run_history(conn, test_case_id: int) -> list[tuple]:
+    """(started at, status) of every counted run of a test, oldest first.
+
+    The sprint progress (app/progress.py) uses it to find a test's status on a past day.
+    """
+    runs = conn.execute(
+        "SELECT id, created_at FROM test_runs WHERE test_case_id = %s AND status <> 'cancelled'"
+        " ORDER BY created_at, id",
+        (test_case_id,),
+    ).fetchall()
+    return [(r["created_at"], run_status(conn, test_case_id, r["id"])) for r in runs]
 
 
 def linked_tests(conn, requirement_id: int) -> list[dict]:

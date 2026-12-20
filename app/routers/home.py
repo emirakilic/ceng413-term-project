@@ -1,5 +1,8 @@
 """Overview page (/): counts across all active projects and every active sprint with its progress.
 
+Each active sprint also gets a small chart: how many of its requirements were verified
+at the end of each day so far (calculated in app/progress.py, nothing is stored).
+
 Archived projects are left out of the counts. Without a database the page still
 opens and only says that the database is not configured (or not reachable).
 """
@@ -10,6 +13,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from app import db
+from app.progress import LOCAL_TIME, local_today, sprint_progress
 from app.routers.board import summary
 from app.routers.sprints import requirements_with_status
 from app.templating import templates
@@ -63,13 +67,18 @@ def active_sprints(today: date) -> list[dict]:
     with db.connect() as conn:
         sprints = conn.execute(
             """
-            SELECT s.id, s.name, s.start_date, s.end_date, p.id AS project_id, p.name AS project_name
+            SELECT s.id, s.name, s.start_date, s.end_date, s.created_at,
+                   p.id AS project_id, p.name AS project_name
             FROM sprints s
             JOIN projects p ON p.id = s.project_id
             WHERE s.state = 'active' AND NOT p.archived
             ORDER BY s.end_date NULLS LAST, s.id
             """
         ).fetchall()
+        for sprint in sprints:
+            # A sprint without a start date counts from the day it was created.
+            start = sprint["start_date"] or sprint["created_at"].astimezone(LOCAL_TIME).date()
+            sprint["progress"] = sprint_progress(conn, sprint["id"], start, sprint["end_date"], today)
     for sprint in sprints:
         sprint["summary"] = summary(requirements_with_status(sprint["id"]))
         sprint["days_left"] = days_left(sprint["end_date"], today)
@@ -86,7 +95,7 @@ def home(request: Request) -> HTMLResponse:
     counts, sprints = None, []
     if db_ok:
         counts = overview_counts()
-        sprints = active_sprints(date.today())
+        sprints = active_sprints(local_today())
     return templates.TemplateResponse(
         request,
         "index.html",
