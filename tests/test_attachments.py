@@ -2,6 +2,7 @@
 
 from app import db
 from app.routers.attachments import MAX_BYTES, clean_filename, detect_type
+from app.templating import filesize
 from tests.factories import make_test, run
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
@@ -30,6 +31,20 @@ def test_filename_is_made_safe():
     assert clean_filename('a"<b>;.png') == "a__b__.png"
     assert clean_filename("") == clean_filename(None) == clean_filename("...") == "file"
     assert len(clean_filename("x" * 300 + ".png")) == 100
+
+
+def test_turkish_letters_stay_in_the_name():
+    """Found by Baran: "ekran görüntüsü.png" used to become "ekran g_r_nt_s_.png"."""
+    assert clean_filename("ekran görüntüsü.png") == "ekran görüntüsü.png"
+    assert clean_filename("Şirket İçi Çıktı ğ.pdf") == "Şirket İçi Çıktı ğ.pdf"
+
+
+def test_sizes_people_can_read():
+    """Found by Baran: files under 1 KB used to show as "0 KB"."""
+    assert filesize(500) == "500 B"
+    assert filesize(1023) == "1023 B"
+    assert filesize(48_000) == "47 KB"
+    assert filesize(5 * 1024 * 1024) == "5.0 MB"
 
 
 # --- Helpers for the route tests ------------------------------------------------------------
@@ -190,6 +205,29 @@ def test_only_admin_deletes_and_both_are_logged(client_as, project_id):
         ).fetchall()
     assert [r["action"] for r in rows] == ["create", "delete"]
     assert "shot.png" in rows[0]["summary"] and "step 1" in rows[0]["summary"]
+
+
+def test_files_of_an_older_run_cannot_be_deleted(client, project_id):
+    """Found by Baran: an older run is history, so its evidence must stay (like its results)."""
+    test_id, old_run, step_id = a_run(project_id)
+    upload(client, old_run, step_id, PNG)
+    file_id = files_of(old_run)[0]["id"]
+    run(test_id)  # a newer run
+    r = client.post(f"/attachments/{file_id}/delete", follow_redirects=False)
+    assert "older" in r.headers["location"]
+    assert len(files_of(old_run)) == 1
+    assert f"/attachments/{file_id}/delete" not in client.get(f"/runs/{old_run}").text
+
+
+def test_turkish_file_name_is_kept_and_downloaded_correctly(client, project_id):
+    _, run_id, step_id = a_run(project_id)
+    upload(client, run_id, step_id, PNG, "ekran görüntüsü.png")
+    saved = files_of(run_id)[0]
+    assert saved["filename"] == "ekran görüntüsü.png"
+    r = client.get(f"/attachments/{saved['id']}")
+    assert "ekran%20g%C3%B6r%C3%BCnt%C3%BCs%C3%BC.png" in r.headers["content-disposition"]
+    assert "ekran görüntüsü.png" in client.get(f"/runs/{run_id}").text
+    assert f"{len(PNG)} B" in client.get(f"/runs/{run_id}").text
 
 
 def test_step_with_a_file_cannot_be_deleted(client, project_id):

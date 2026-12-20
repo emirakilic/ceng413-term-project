@@ -9,13 +9,15 @@ Rules:
     bytes, never from its name or from what the browser says, so "virus.exe" renamed
     to "photo.png" is refused.
   - Files live in the database (see schema.sql), so a restart does not lose them.
-  - Only the latest run can get new files, the same rule as its results (runs.py).
+  - Only the latest run can get new files or lose them, the same rule as its results
+    (runs.py): older runs are history, so their evidence stays.
   - A file is sent back with nosniff and a strict Content-Security-Policy, and a PDF is
     always downloaded, never opened inside our site.
   - Every upload and delete is written to the audit log.
 """
 
 import re
+import unicodedata
 from typing import Annotated
 from urllib.parse import quote
 
@@ -50,9 +52,10 @@ def detect_type(data: bytes) -> str | None:
 
 
 def clean_filename(name: str | None) -> str:
-    """A safe name to show and to download as: no folders, only plain characters, short."""
-    base = re.split(r"[\\/]", name or "")[-1]
-    base = re.sub(r"[^A-Za-z0-9._ -]", "_", base).strip(" .")
+    """A safe name to show and to download as: no folders, letters of any language
+    (so "ekran görüntüsü.png" stays as it is), digits, ". _ -" and spaces; short."""
+    base = unicodedata.normalize("NFC", re.split(r"[\\/]", name or "")[-1])
+    base = re.sub(r"[^\w. -]", "_", base).strip(" .")
     return base[:100] or "file"
 
 
@@ -130,13 +133,15 @@ def attachment_delete(request: Request, attachment_id: int) -> RedirectResponse:
     require_db()
     with db.connect() as conn:
         row = conn.execute(
-            "SELECT a.test_run_id, a.filename, s.position, t.title FROM attachments a"
+            "SELECT a.test_run_id, a.filename, s.position, t.id AS test_case_id, t.title FROM attachments a"
             " JOIN test_steps s ON s.id = a.test_step_id JOIN test_cases t ON t.id = s.test_case_id"
             " WHERE a.id = %s",
             (attachment_id,),
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="File not found")
+        if latest_run_id(conn, row["test_case_id"]) != row["test_run_id"]:
+            return back_to_run(row["test_run_id"], "Files of an older run are history and cannot be deleted")
         conn.execute("DELETE FROM attachments WHERE id = %s", (attachment_id,))
         audit.record(
             conn,

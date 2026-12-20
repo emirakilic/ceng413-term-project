@@ -16,7 +16,7 @@
 ### 2026-12-21 — Evidence files in Postgres, type from the file's first bytes
 
 - **Context:** The teacher expects screenshots as evidence. On VibeHub the disk is wiped on every restart; object storage (MinIO) would be a new component and a new package two days before the demo.
-- **Decision:** An `attachments` table with the file in a BYTEA column, one row per file on one step of one run. Only PNG, JPEG, WebP and PDF up to 5 MB; the type is read from the first bytes, never from the name or the browser. Files are served with `nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`; images inline, PDFs as downloads. Only the latest run gets new files (same rule as results). A step with files cannot be deleted.
+- **Decision:** An `attachments` table with the file in a BYTEA column, one row per file on one step of one run. Only PNG, JPEG, WebP and PDF up to 5 MB; the type is read from the first bytes, never from the name or the browser. Files are served with `nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`; images inline, PDFs as downloads. Only the latest run gets new files or loses them (same rule as results); evidence of older runs stays. File names keep letters of any language. A step with files cannot be deleted.
 - **Consequences:** Files survive restarts and are backed up with the rest of the data, with no new component. Fine for screenshots; large or many files would make the database grow, so MinIO is the next step if that happens.
 - **Status:** accepted
 

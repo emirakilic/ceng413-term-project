@@ -80,8 +80,8 @@
                 <a href="/attachments/{{ f.id }}" target="_blank" rel="noopener"><img src="/attachments/{{ f.id }}" alt="{{ f.filename }}" loading="lazy"></a>
               {% endif %}
               <a href="/attachments/{{ f.id }}" target="_blank" rel="noopener">{{ f.filename }}</a>
-              <span class="muted">{{ (f.size_bytes / 1024) | round(0) | int }} KB</span>
-              {% if me and me.role == "admin" %}
+              <span class="muted">{{ f.size_bytes | filesize }}</span>
+              {% if is_latest and me and me.role == "admin" %}
                 <form method="post" action="/attachments/{{ f.id }}/delete" class="inline"><button type="submit" class="link-danger">Delete</button></form>
               {% endif %}
             </div>
