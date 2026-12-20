@@ -38,6 +38,7 @@ log = logging.getLogger("tracker")
 ROLES = ("admin", "analyst", "qa", "viewer")
 SESSION_COOKIE = "pebble_session"
 SESSION_HOURS = 12
+HEX_SIGNATURE = re.compile(r"[0-9a-f]{64}")
 
 # scrypt cost settings (about 16 MB of memory and a few hundredths of a second per hash).
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
@@ -68,6 +69,11 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(digest, expected)
 
 
+# Made once at start-up: an unknown e-mail is checked against this hash, so it costs
+# exactly one scrypt, the same as a known e-mail with a wrong password.
+_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
+
+
 # --- Session cookie --------------------------------------------------------------------
 
 
@@ -89,7 +95,11 @@ def read_session(cookie: str | None, now: float | None = None) -> int | None:
     if not cookie:
         return None
     parts = cookie.split(".")
-    if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit():
+    # Only plain digits and a 64-character hex signature; anything else (other letters,
+    # non-English characters) is refused here, before it reaches compare_digest.
+    if len(parts) != 3 or not (parts[0].isascii() and parts[0].isdigit()):
+        return None
+    if not (parts[1].isascii() and parts[1].isdigit()) or not HEX_SIGNATURE.fullmatch(parts[2]):
         return None
     payload = f"{parts[0]}.{parts[1]}"
     if not hmac.compare_digest(parts[2], _signature(payload)):
@@ -124,8 +134,9 @@ def check_sign_in(conn, email: str, password: str) -> dict | None:
         (email.strip().lower(),),
     ).fetchone()
     if row is None:
-        # Hash anyway, so an unknown e-mail takes as long as a wrong password.
-        verify_password(password, hash_password("not a real password"))
+        # Check against the dummy hash anyway, so an unknown e-mail takes as long as a
+        # wrong password (one scrypt each) and the time does not tell which e-mails exist.
+        verify_password(password, _DUMMY_HASH)
         return None
     if not verify_password(password, row["password_hash"]):
         return None

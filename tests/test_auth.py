@@ -51,6 +51,32 @@ def test_garbage_cookie_is_refused():
         assert auth.read_session(cookie) is None
 
 
+def test_cookie_with_other_characters_is_refused_not_an_error():
+    """Found by Baran: a non-English letter in the cookie used to raise inside compare_digest (500)."""
+    user_id, issued, signature = auth.make_session(7).split(".")
+    for cookie in (
+        f"{user_id}.{issued}.{signature[:-1]}ş",
+        f"{user_id}.{issued}.{signature.upper()}",
+        f"٧.{issued}.{signature}",  # an Arabic-Indic seven: isdigit() is True for it
+        f"{user_id}.{issued}.{signature}0",
+    ):
+        assert auth.read_session(cookie) is None
+
+
+def test_unknown_email_costs_one_scrypt_like_a_wrong_password(monkeypatch, clean_db):
+    """Found by Baran: an unknown e-mail used to run scrypt twice, so it took twice as long."""
+    make_user("qa")
+    calls = []
+    real_scrypt = auth.hashlib.scrypt
+    monkeypatch.setattr(auth.hashlib, "scrypt", lambda *a, **k: calls.append(1) or real_scrypt(*a, **k))
+    with db.connect() as conn:
+        assert auth.check_sign_in(conn, "qa@pebble.test", "wrong") is None
+        known = len(calls)
+        calls.clear()
+        assert auth.check_sign_in(conn, "nobody@pebble.test", "wrong") is None
+    assert known == len(calls) == 1
+
+
 def test_cookie_expires():
     cookie = auth.make_session(7, now=1_000_000)
     assert auth.read_session(cookie, now=1_000_000 + auth.SESSION_HOURS * 3600) == 7
@@ -198,6 +224,14 @@ def test_sign_out(anon_client):
     r = anon_client.post("/logout", follow_redirects=False)
     assert r.headers["location"] == "/login"
     assert anon_client.get("/", follow_redirects=False).status_code == 303
+
+
+def test_cookie_with_a_non_english_letter_goes_to_sign_in(anon_client):
+    # Sent as raw UTF-8 bytes, the way a browser sends an edited cookie.
+    raw = f"{auth.SESSION_COOKIE}=1.2.".encode() + "ş".encode()
+    r = anon_client.get("/", headers={b"cookie": raw}, follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"].startswith("/login")
 
 
 def test_changed_cookie_signs_nobody_in(anon_client):
