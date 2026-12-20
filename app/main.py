@@ -5,16 +5,33 @@ On VibeHub the Dockerfile starts it the same way, on the port in $PORT.
 
 Health endpoints are registered first, before any other route or middleware,
 so the platform's probes always get an answer.
+
+Every other page needs a signed-in user (see app/auth.py and the middleware below).
 """
 
 import logging
 from contextlib import asynccontextmanager
+from urllib.parse import quote
 
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse, PlainTextResponse
+import psycopg
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
 
-from app import db
-from app.routers import board, epics, home, projects, requirements, runs, sprints, test_cases, traceability
+from app import auth, db
+from app.routers import (
+    board,
+    epics,
+    home,
+    login,
+    projects,
+    requirements,
+    runs,
+    sprints,
+    test_cases,
+    traceability,
+)
+from app.templating import templates
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("tracker")
@@ -27,6 +44,8 @@ async def lifespan(_app: FastAPI):
     if db.is_configured():
         try:
             db.init_schema()
+            with db.connect() as conn:
+                auth.ensure_first_admin(conn)  # from ADMIN_EMAIL / ADMIN_PASSWORD, only once
         except Exception:  # noqa: BLE001 - the app must start; /readyz reports the problem
             log.exception("db: schema init failed")
     else:
@@ -57,9 +76,43 @@ def readyz() -> JSONResponse:
     return JSONResponse({"status": "not ready", "database": "unreachable"}, status_code=503)
 
 
+# --- Sign-in required (everything except the probes and the sign-in page) -------
+
+OPEN_PATHS = {"/healthz", "/readyz", "/login"}
+
+
+def signed_in_user(cookie: str | None) -> dict | None:
+    user_id = auth.read_session(cookie)
+    if user_id is None:
+        return None
+    try:
+        with db.connect() as conn:
+            return auth.load_user(conn, user_id)
+    except psycopg.Error:
+        return None  # database down: treated as signed out; the sign-in page says why
+
+
+@app.middleware("http")
+async def sign_in_required(request: Request, call_next):
+    # Without a database there are no accounts and no data: every page only says
+    # "database not configured", so there is nothing to protect.
+    if request.url.path in OPEN_PATHS or not db.is_configured():
+        return await call_next(request)
+    user = await run_in_threadpool(signed_in_user, request.cookies.get(auth.SESSION_COOKIE))
+    if user is None:
+        target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse("/login?next=" + quote(target), status_code=303)
+    request.state.user = user
+    # Forms are checked on the server: hiding a button is not enough.
+    if request.method not in ("GET", "HEAD") and not auth.may_post(user["role"], request.url.path):
+        return templates.TemplateResponse(request, "forbidden.html", {"role": user["role"]}, status_code=403)
+    return await call_next(request)
+
+
 # --- Pages ------------------------------------------------------------------
 # The overview page (/) lives in app/routers/home.py; every area has its own router.
 
+app.include_router(login.router)
 app.include_router(home.router)
 app.include_router(projects.router)
 app.include_router(sprints.router)

@@ -62,6 +62,14 @@
     .side nav svg { width:17px; height:17px; flex-shrink:0; }
     .side .foot { margin-top:auto; padding:.75rem; border-radius:10px; background:var(--side-box); font-size:.78rem; line-height:1.45; }
     .side .foot b { color:#fff; font-weight:600; }
+    .side .foot.me { overflow-wrap:anywhere; }
+    .side .foot .role { margin-left:.4rem; padding:0 .45rem; border-radius:999px; background:var(--gold); color:#1c1e4f; font-weight:600; font-size:.7rem; }
+    .side .foot .signout { margin-top:.55rem; width:100%; padding:.35rem .6rem; background:transparent; border:1px solid #4a4ea8; color:#fff; font-size:.8rem; }
+    .side .foot .signout:hover { background:var(--side-active); }
+    .login { max-width:380px; margin:8vh auto 0; }
+    .login h1 { margin-bottom:.2rem; }
+    .login button { width:100%; margin-top:1.1rem; }
+    .login .small { margin-top:1rem; font-size:.8rem; }
 
     .main { flex:1; min-width:0; display:flex; flex-direction:column; }
     .topbar { display:flex; justify-content:flex-end; padding:.9rem 1.5rem 0; }
@@ -240,6 +248,7 @@
   {% set ctx = {"id": epic.project_id, "name": epic.project_name or ""} %}
 {% endif %}
 <div class="shell">
+  {% if not bare %}
   <aside class="side">
     <a class="brand" href="/">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18c0-7.5 5.5-13 12-13 6 0 10 4.2 10 9.8C27 21.5 22 27 15.5 27 9 27 5 23.4 5 18z" fill="#f5b941"/><path d="M10.5 16.5l4 4 7-8" stroke="#1c1e4f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -280,8 +289,17 @@
         </a>
       </nav>
     {% endif %}
-    <div class="foot"><b>CENG413 · Group</b><br>Pınar, Emira, Baran</div>
+    {% set me = request.state.user if request.state.user is defined else none %}
+    {% if me %}
+      <div class="foot me">
+        <b>{{ me.name }}</b><span class="role">{{ me.role }}</span><br>{{ me.email }}
+        <form method="post" action="/logout"><button type="submit" class="signout">Sign out</button></form>
+      </div>
+    {% else %}
+      <div class="foot"><b>CENG413 · Group</b><br>Pınar, Emira, Baran</div>
+    {% endif %}
   </aside>
+  {% endif %}
 
   <div class="main">
     <div class="topbar">

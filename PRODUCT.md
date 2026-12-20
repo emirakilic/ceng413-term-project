@@ -37,6 +37,8 @@ ve sprintin durumu yeniden hesaplanır.
 - **Sprint panosu:** sprintteki her gereksinim durumuna göre dört sütundan birinde görünür: Failed, Waiting for tests, No tests, Verified. Üstte özet sayılar ve doğrulanmış (verified) oranı vardır.
 - **Test geçmişi:** bir testin bütün çalıştırmaları en yeniden eskiye, her birinin kendi durumuyla listelenir.
 - **Test çalıştırma:** "Run this test" yeni bir çalıştırma açar (adımı olmayan test çalıştırılamaz). Her adım için passed / failed / not run ve kanıt notu girilir; boş bırakılan adım "not run" kaydedilir. Geçersiz bir sonuç değeri gelirse hiçbir şey kaydedilmez. Aynı çalıştırma tekrar kaydedilirse sonuçlar güncellenir.
+- **Giriş:** her sayfa giriş ister (`/healthz` ve `/readyz` hariç). Yanlış e-posta da yanlış şifre de aynı mesajı verir: "Wrong email or password". E-posta büyük/küçük harfe bakmaz. Oturum 12 saat sürer; pasif yapılan kullanıcı hemen çıkış yapmış olur.
+- **Roller (her proje için aynı):** hepsi her şeyi görebilir. Proje, sprint, epic ve gereksinim yazmak: Admin, Analyst. Test case, adım ve bağlantı yazmak: Admin, Analyst, QA. Test çalıştırmak ve sonuç girmek: Admin, QA. Silmek: sadece Admin. Viewer sadece okur. İzni olmayan bir form "Not allowed" (403) alır ve hiçbir şey değişmez.
 - **Sadece en son çalıştırma değiştirilebilir:** eski çalıştırmalar geçmiştir ve salt okunurdur; yoksa geçmişteki kırmızı bir sonuç sonradan sessizce yeşile çevrilebilirdi.
 - **İptal edilen çalıştırma sayılmaz:** iptal edilen bir çalıştırma geçmişte kalır ama durumu etkilemez; testin durumu iptal edilmemiş en son çalıştırmadan gelir (hiç yoksa "not run"). İptal edilen çalıştırma yine de en son çalıştırmadır, yani iptal etmek eski bir çalıştırmayı tekrar düzenlenebilir yapmaz.
 - **Sprint ilerlemesi:** ana sayfada her aktif sprint için, sprintin başlangıcından bugüne kadar her günün sonunda kaç gereksinimin "verified" olduğu küçük bir grafikte görünür. Saklanmaz, çalıştırma geçmişinden aynı kurallarla hesaplanır. Gün Türkiye saatine göre biter. Sınırlar: sprintteki gereksinimler ve bağlı testler bugünkü haliyle alınır; bir çalıştırma başlatıldığı andan itibaren, bugünkü sonuçlarıyla sayılır. Başlangıç tarihi olmayan sprint oluşturulduğu günden sayılır.
@@ -46,7 +48,6 @@ ve sprintin durumu yeniden hesaplanır.
 
 ## Out of scope (for now)
 
-- Giriş ve rol bazlı yetki (opsiyonel; zorunlu kısım bitince).
 - Kanıt dosyası yükleme (opsiyonel).
 - Audit log: kim, ne zaman, neyi değiştirdi (opsiyonel).
 - Bu opsiyonel özelliklerin tıklanabilir tasarım prototipi `docs/design/pebble-prototype.html` dosyasında. Sahte veriyle çalışır, arka ucu yoktur; tarayıcıda açılır.
