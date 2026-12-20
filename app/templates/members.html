@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Members</h1><p class="muted">Manage account roles and access. Accounts are deactivated, never deleted.</p></div>
+</div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p role="status" style="color:var(--ok)">Changes saved.</p>{% endif %}
+
+<div class="card form-panel" id="new-member" style="margin-bottom:1rem">
+  <h2>Add a member</h2>
+  <p class="muted">Set an initial password and share it with the member directly. It is never shown again or written to the audit log.</p>
+  <form method="post" action="/members" class="form-grid">
+    <div><label for="member-name">Name</label><input id="member-name" name="name" maxlength="80" required></div>
+    <div><label for="member-email">Email</label><input id="member-email" name="email" type="email" maxlength="254" required></div>
+    <div><label for="member-role">Role</label><select id="member-role" name="role">{% for role in roles %}<option value="{{ role }}"{% if role == 'viewer' %} selected{% endif %}>{{ role|capitalize }}</option>{% endfor %}</select></div>
+    <div><label for="initial-password">Initial password</label><input id="initial-password" name="initial_password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></div>
+    <div class="form-buttons"><button type="submit">Add member</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="padding:1rem 1.25rem">People</h2>
+  {% if members %}
+    <table>
+      <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Last active</th><th class="right">Actions</th></tr></thead>
+      <tbody>
+      {% for member in members %}
+        <tr>
+          <td><b>{{ member.name }}</b><span class="muted clip">{{ member.email }}</span></td>
+          <td>
+            {% if member.active %}
+              <form method="post" action="/members/{{ member.id }}/role" class="actions">
+                <label class="sr" for="role-{{ member.id }}">Role for {{ member.name }}</label>
+                <select id="role-{{ member.id }}" name="role">
+                  {% for role in roles %}<option value="{{ role }}"{% if role == member.role %} selected{% endif %}>{{ role|capitalize }}</option>{% endfor %}
+                </select>
+                <button type="submit">Save role</button>
+              </form>
+            {% else %}<span>{{ member.role|capitalize }}</span>{% endif %}
+          </td>
+          <td><span class="badge {{ 'passed' if member.active else 'closed' }}">{{ 'Active' if member.active else 'Inactive' }}</span></td>
+          <td class="muted">{{ member.last_seen.strftime("%Y-%m-%d %H:%M") if member.last_seen else "Never" }}</td>
+          <td class="right">
+            <form method="post" action="/members/{{ member.id }}/active">
+              <input type="hidden" name="active" value="{{ 'false' if member.active else 'true' }}">
+              <button type="submit" class="{{ 'secondary' if member.active else '' }}">{{ 'Deactivate' if member.active else 'Reactivate' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}<p style="padding:1rem">No members yet.</p>{% endif %}
+</div>
+
+<div class="card" style="margin-top:1rem; padding:1rem 1.25rem">
+  <h2>Roles</h2>
+  <table style="margin-top:.75rem">
+    <thead><tr><th>Capability</th>{% for role in roles %}<th>{{ role|capitalize }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><td>Read audit log</td><td>✓</td><td>✓</td><td>✓</td><td>—</td></tr>
+      <tr><td>Manage members and roles</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

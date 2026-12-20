@@ -17,7 +17,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import db
+from app import audit, db
 from app.routers.test_cases import back_to_test, get_test_case, require_db
 from app.status import StepResult
 from app.status_queries import latest_run_id, run_status
@@ -65,7 +65,7 @@ def back_to_run(run_id: int, error: str = "") -> RedirectResponse:
 
 
 @router.post("/tests/{test_case_id}/runs")
-def run_start(test_case_id: int) -> RedirectResponse:
+def run_start(request: Request, test_case_id: int) -> RedirectResponse:
     require_db()
     with db.connect() as conn:
         get_test_case(conn, test_case_id)
@@ -77,6 +77,14 @@ def run_start(test_case_id: int) -> RedirectResponse:
         row = conn.execute(
             "INSERT INTO test_runs (test_case_id) VALUES (%s) RETURNING id", (test_case_id,)
         ).fetchone()
+        audit.record(
+            conn,
+            request,
+            "run",
+            "test_run",
+            row["id"],
+            f"Started a run of {get_test_case(conn, test_case_id)['title']}",
+        )
     return back_to_run(row["id"])
 
 
@@ -134,6 +142,10 @@ async def run_save(request: Request, run_id: int) -> RedirectResponse:
         # 2) Save. ON CONFLICT: the step already has a result in this run, so update it.
         for step in steps:
             evidence = str(form.get(f"evidence-{step['id']}", "")).strip()
+            old = conn.execute(
+                "SELECT result, evidence FROM step_results WHERE test_run_id = %s AND test_step_id = %s",
+                (run_id, step["id"]),
+            ).fetchone()
             conn.execute(
                 "INSERT INTO step_results (test_run_id, test_step_id, result, evidence)"
                 " VALUES (%s, %s, %s, %s)"
@@ -141,8 +153,35 @@ async def run_save(request: Request, run_id: int) -> RedirectResponse:
                 " DO UPDATE SET result = EXCLUDED.result, evidence = EXCLUDED.evidence",
                 (run_id, step["id"], results[step["id"]], evidence),
             )
+            new_result = results[step["id"]]
+            if old is None or old["result"] != new_result or old["evidence"] != evidence:
+                old_value = f"{old['result']}: {old['evidence']}" if old else None
+                new_value = f"{new_result}: {evidence}"
+                audit.record(
+                    conn,
+                    request,
+                    "run",
+                    "test_run",
+                    run_id,
+                    f"Recorded step {step['position']} for {run['title']}",
+                    old_value,
+                    new_value,
+                )
+        old_note = run["note"]
+        new_note = str(form.get("note", "")).strip()
         conn.execute(
             "UPDATE test_runs SET note = %s WHERE id = %s",
-            (str(form.get("note", "")).strip(), run_id),
+            (new_note, run_id),
         )
+        if old_note != new_note:
+            audit.record(
+                conn,
+                request,
+                "change",
+                "test_run",
+                run_id,
+                f"Changed the note for {run['title']}",
+                old_note,
+                new_note,
+            )
     return back_to_run(run_id)

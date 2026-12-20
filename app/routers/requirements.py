@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import db
+from app import audit, db
 from app.status_queries import linked_tests, requirement_status_for
 from app.templating import templates
 
@@ -45,6 +45,7 @@ def epic_detail(request: Request, epic_id: int, error: str = "") -> HTMLResponse
 
 @router.post("/epics/{epic_id}/requirements")
 def create_requirement(
+    request: Request,
     epic_id: int,
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
@@ -63,10 +64,13 @@ def create_requirement(
         if len(title) > 120:
             return RedirectResponse(f"{detail_url}?error=Title+is+too+long", status_code=303)
 
-        conn.execute(
+        row = conn.execute(
             "INSERT INTO requirements (epic_id, title, description, acceptance_criteria) "
-            "VALUES (%s, %s, %s, %s)",
+            "VALUES (%s, %s, %s, %s) RETURNING id",
             (epic_id, title, description.strip(), acceptance_criteria.strip()),
+        ).fetchone()
+        audit.record(
+            conn, request, "create", "requirement", row["id"], f"Created requirement {title}", None, title
         )
 
     return RedirectResponse(detail_url, status_code=303)
@@ -122,6 +126,7 @@ def requirement_edit_page(request: Request, requirement_id: int, error: str = ""
 
 @router.post("/requirements/{requirement_id}/edit")
 def requirement_edit_save(
+    request: Request,
     requirement_id: int,
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
@@ -138,11 +143,38 @@ def requirement_edit_save(
         return RedirectResponse(f"{edit_url}?error=Title+is+too+long", status_code=303)
 
     with db.connect() as conn:
+        old = conn.execute(
+            "SELECT title, description, acceptance_criteria FROM requirements WHERE id = %s",
+            (requirement_id,),
+        ).fetchone()
         requirement = conn.execute(
             "UPDATE requirements SET title = %s, description = %s, "
             "acceptance_criteria = %s, updated_at = now() WHERE id = %s RETURNING id",
             (title, description.strip(), acceptance_criteria.strip(), requirement_id),
         ).fetchone()
+        if (
+            requirement is not None
+            and old
+            and (
+                old["title"] != title
+                or old["description"] != description.strip()
+                or old["acceptance_criteria"] != acceptance_criteria.strip()
+            )
+        ):
+            old_value = (
+                f"{old['title']} — {old['description']} — {old['acceptance_criteria']}" if old else None
+            )
+            new_value = f"{title} — {description.strip()} — {acceptance_criteria.strip()}"
+            audit.record(
+                conn,
+                request,
+                "change",
+                "requirement",
+                requirement_id,
+                f"Changed requirement {title}",
+                old_value,
+                new_value,
+            )
 
     if requirement is None:
         raise HTTPException(status_code=404, detail="Requirement not found")

@@ -16,7 +16,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import db
+from app import audit, db
 from app.status import requirement_status
 from app.status_queries import linked_tests
 from app.templating import templates
@@ -159,6 +159,7 @@ def sprints_page(request: Request, project_id: int, error: str = "") -> HTMLResp
 
 @router.post("/projects/{project_id}/sprints")
 def sprints_create(
+    request: Request,
     project_id: int,
     name: Annotated[str, Form()] = "",
     start_date: Annotated[str, Form()] = "",
@@ -181,10 +182,12 @@ def sprints_create(
         return redirect(page, "The end date cannot be before the start date")
 
     with db.connect() as conn:
-        conn.execute(
-            "INSERT INTO sprints (project_id, name, start_date, end_date) VALUES (%s, %s, %s, %s)",
+        row = conn.execute(
+            "INSERT INTO sprints (project_id, name, start_date, end_date) "
+            "VALUES (%s, %s, %s, %s) RETURNING id",
             (project_id, name, start, end),
-        )
+        ).fetchone()
+        audit.record(conn, request, "create", "sprint", row["id"], f"Created sprint {name}", None, name)
     return redirect(page)
 
 
@@ -208,6 +211,7 @@ def sprint_page(request: Request, sprint_id: int, error: str = "") -> HTMLRespon
 
 @router.post("/sprints/{sprint_id}/requirements")
 def sprint_add_requirement(
+    request: Request,
     sprint_id: int,
     requirement_id: Annotated[int, Form()],
 ) -> RedirectResponse:
@@ -221,16 +225,30 @@ def sprint_add_requirement(
         return redirect(page, "That requirement is not in this project")
 
     with db.connect() as conn:
-        conn.execute(
+        result = conn.execute(
             "INSERT INTO sprint_requirements (sprint_id, requirement_id) VALUES (%s, %s)"
-            " ON CONFLICT DO NOTHING",
+            " ON CONFLICT DO NOTHING RETURNING requirement_id",
             (sprint_id, requirement_id),
-        )
+        ).fetchone()
+        if result is not None:
+            title = conn.execute(
+                "SELECT title FROM requirements WHERE id = %s", (requirement_id,)
+            ).fetchone()["title"]
+            audit.record(
+                conn,
+                request,
+                "change",
+                "sprint",
+                sprint_id,
+                f"Added {title} to {sprint['name']}",
+                None,
+                title,
+            )
     return redirect(page)
 
 
 @router.post("/sprints/{sprint_id}/requirements/{requirement_id}/remove")
-def sprint_remove_requirement(sprint_id: int, requirement_id: int) -> RedirectResponse:
+def sprint_remove_requirement(request: Request, sprint_id: int, requirement_id: int) -> RedirectResponse:
     require_db()
     sprint = get_sprint(sprint_id)
     page = f"/sprints/{sprint_id}"
@@ -239,15 +257,27 @@ def sprint_remove_requirement(sprint_id: int, requirement_id: int) -> RedirectRe
         return redirect(page, "A closed sprint cannot be changed")
 
     with db.connect() as conn:
-        conn.execute(
+        result = conn.execute(
             "DELETE FROM sprint_requirements WHERE sprint_id = %s AND requirement_id = %s",
             (sprint_id, requirement_id),
         )
+        if result.rowcount:
+            title = conn.execute("SELECT title FROM requirements WHERE id = %s", (requirement_id,)).fetchone()
+            audit.record(
+                conn,
+                request,
+                "change",
+                "sprint",
+                sprint_id,
+                f"Removed a requirement from {sprint['name']}",
+                title["title"] if title else str(requirement_id),
+                None,
+            )
     return redirect(page)
 
 
 @router.post("/sprints/{sprint_id}/state")
-def sprint_advance_state(sprint_id: int) -> RedirectResponse:
+def sprint_advance_state(request: Request, sprint_id: int) -> RedirectResponse:
     require_db()
     sprint = get_sprint(sprint_id)
     page = f"/sprints/{sprint_id}"
@@ -259,8 +289,19 @@ def sprint_advance_state(sprint_id: int) -> RedirectResponse:
     # "AND state = old state": if two people press the button at the same time,
     # only the first click moves the sprint; the second one changes nothing.
     with db.connect() as conn:
-        conn.execute(
+        result = conn.execute(
             "UPDATE sprints SET state = %s WHERE id = %s AND state = %s",
             (new_state, sprint_id, sprint["state"]),
         )
+        if result.rowcount:
+            audit.record(
+                conn,
+                request,
+                "change",
+                "sprint",
+                sprint_id,
+                f"Moved {sprint['name']} to {new_state}",
+                sprint["state"],
+                new_state,
+            )
     return redirect(page)

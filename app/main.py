@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import auth, db
 from app.routers import (
+    admin_pages,
     board,
     epics,
     home,
@@ -122,3 +123,4 @@ app.include_router(test_cases.router)
 app.include_router(board.router)
 app.include_router(runs.router)
 app.include_router(traceability.router)
+app.include_router(admin_pages.router)

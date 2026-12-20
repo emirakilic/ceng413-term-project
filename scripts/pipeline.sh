@@ -42,7 +42,7 @@ stage_secrets() {
   local report
   report="$(mktemp)"
   detect-secrets scan --all-files \
-    --exclude-files '(^|/)(\.git|\.venv|\.pytest_cache|\.ruff_cache|__pycache__|\.vibehub)/' > "$report" || return 1
+    --exclude-files '(^|[/\\])(\.git|\.venv|\.pytest_cache|\.ruff_cache|__pycache__|\.vibehub)[/\\]' > "$report" || return 1
   python - "$report" <<'PY'
 import json, sys
 found = json.load(open(sys.argv[1]))["results"]
