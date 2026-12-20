@@ -29,6 +29,16 @@ def current_user(request: Request, allowed_roles: tuple[str, ...]) -> dict:
     return user
 
 
+def page_role_error(request: Request, allowed_roles: tuple[str, ...]) -> HTMLResponse | None:
+    """Use the same readable 403 page as the rest of the app for protected GET pages."""
+    user = getattr(request.state, "user", None)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required")
+    if user["role"] not in allowed_roles:
+        return templates.TemplateResponse(request, "forbidden.html", {"role": user["role"]}, status_code=403)
+    return None
+
+
 def require_database() -> None:
     if not db.is_configured():
         raise HTTPException(status_code=503, detail="Database is not configured")
@@ -43,6 +53,9 @@ def audit_page(
     page: int = 1,
 ) -> HTMLResponse:
     require_database()
+    denied = page_role_error(request, AUDIT_READ_ROLES)
+    if denied:
+        return denied
     q = q.strip()[:120]
     page = max(1, page)
     try:
@@ -52,7 +65,6 @@ def audit_page(
     selected_action = action if action in AUDIT_ACTIONS else ""
 
     with db.connect() as conn:
-        current_user(request, AUDIT_READ_ROLES)
         people = conn.execute("SELECT id, name, email FROM users ORDER BY lower(name), id").fetchall()
         pattern = f"%{q}%" if q else None
         filters = (
@@ -61,30 +73,26 @@ def audit_page(
             selected_action,
             selected_action,
             pattern,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
+            *([pattern] * 7),
         )
         total = conn.execute(
             """SELECT count(*) AS n FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
-            WHERE (%s IS NULL OR a.user_id = %s)
-              AND (%s = '' OR a.action = %s)
-              AND (%s IS NULL OR (a.summary ILIKE %s OR a.entity_type ILIKE %s
-                OR COALESCE(a.old_value, '') ILIKE %s OR COALESCE(a.new_value, '') ILIKE %s
-                OR COALESCE(u.name, '') ILIKE %s OR COALESCE(u.email, '') ILIKE %s))""",
+            WHERE (%s::int IS NULL OR a.user_id = %s::int)
+              AND (%s::text = '' OR a.action = %s::text)
+              AND (%s::text IS NULL OR (a.summary ILIKE %s::text OR a.entity_type ILIKE %s::text
+                OR COALESCE(a.old_value, '') ILIKE %s::text OR COALESCE(a.new_value, '') ILIKE %s::text
+                OR COALESCE(u.name, '') ILIKE %s::text OR COALESCE(u.email, '') ILIKE %s::text))""",
             filters,
         ).fetchone()["n"]
         rows = conn.execute(
             "SELECT a.id, a.at, a.user_id, u.name AS user_name, u.email, a.action, "
             "a.entity_type, a.entity_id, a.summary, a.old_value, a.new_value "
             """FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
-            WHERE (%s IS NULL OR a.user_id = %s)
-              AND (%s = '' OR a.action = %s)
-              AND (%s IS NULL OR (a.summary ILIKE %s OR a.entity_type ILIKE %s
-                OR COALESCE(a.old_value, '') ILIKE %s OR COALESCE(a.new_value, '') ILIKE %s
-                OR COALESCE(u.name, '') ILIKE %s OR COALESCE(u.email, '') ILIKE %s))
+            WHERE (%s::int IS NULL OR a.user_id = %s::int)
+              AND (%s::text = '' OR a.action = %s::text)
+              AND (%s::text IS NULL OR (a.summary ILIKE %s::text OR a.entity_type ILIKE %s::text
+                OR COALESCE(a.old_value, '') ILIKE %s::text OR COALESCE(a.new_value, '') ILIKE %s::text
+                OR COALESCE(u.name, '') ILIKE %s::text OR COALESCE(u.email, '') ILIKE %s::text))
             ORDER BY a.at DESC, a.id DESC LIMIT %s OFFSET %s""",
             (*filters, 50, (page - 1) * 50),
         ).fetchall()
@@ -113,11 +121,13 @@ def audit_page(
 @router.get("/members", response_class=HTMLResponse)
 def members_page(request: Request, error: str = "", saved: bool = False) -> HTMLResponse:
     require_database()
+    denied = page_role_error(request, ("admin",))
+    if denied:
+        return denied
     with db.connect() as conn:
-        current_user(request, ("admin",))
         members = conn.execute(
             "SELECT u.id, u.name, u.email, u.role, u.active, u.created_at, "
-            "max(a.at) FILTER (WHERE a.action = 'access') AS last_seen "
+            "max(a.at) FILTER (WHERE a.action = 'access' AND a.summary = 'Signed in') AS last_seen "
             "FROM users u LEFT JOIN audit_log a ON a.user_id = u.id "
             "GROUP BY u.id ORDER BY u.active DESC, lower(u.name), u.id"
         ).fetchall()
@@ -181,7 +191,9 @@ def member_set_active(
         actor = current_user(request, ("admin",))
         if actor["id"] == member_id and not new_active:
             return RedirectResponse("/members?error=You+cannot+deactivate+your+own+account", status_code=303)
-        target = conn.execute("SELECT id, name, active FROM users WHERE id = %s", (member_id,)).fetchone()
+        target = conn.execute(
+            "SELECT id, name, role, active FROM users WHERE id = %s", (member_id,)
+        ).fetchone()
         if target is None:
             raise HTTPException(status_code=404, detail="Member not found")
         if target["active"] and target["role"] == "admin" and not new_active:
