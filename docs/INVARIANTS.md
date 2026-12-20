@@ -37,6 +37,8 @@ probes, lost data, or duplicate side effects after a deploy.
 - `./scripts/pipeline.sh` passes before pushing to `main`
 - SQL uses `%s` placeholders; values are never formatted into SQL strings
 - Every team member can explain every file they commit (demo rule)
+- The audit log is append-only: never UPDATE or DELETE `audit_log` rows (the database refuses it)
+- Users are never deleted, only made inactive (`users.active`)
 
 ## Project — must not
 

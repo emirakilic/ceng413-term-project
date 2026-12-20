@@ -25,7 +25,8 @@ def clean_db():
         pytest.skip("DATABASE_URL not set")
     db.init_schema()
     with db.connect() as conn:
-        conn.execute("TRUNCATE projects RESTART IDENTITY CASCADE")
+        # TRUNCATE is not stopped by the audit log's trigger (it only blocks UPDATE and DELETE).
+        conn.execute("TRUNCATE audit_log, users, projects RESTART IDENTITY CASCADE")
     yield
 
 
