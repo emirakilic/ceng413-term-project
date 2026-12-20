@@ -41,6 +41,7 @@ probes, lost data, or duplicate side effects after a deploy.
 - Users are never deleted, only made inactive (`users.active`)
 - Every POST route has a row in `app/auth.py` `PERMISSIONS` (a test enforces it); permissions are checked on the server
 - Passwords are stored only as scrypt hashes; `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` come from the environment only
+- Uploaded files go to Postgres (`attachments`), never to local disk; allowed types are checked from the file's bytes
 - Members are admin-only; the audit log is readable by admin, analyst and QA. Keep at least one active admin.
 
 ## Project — must not

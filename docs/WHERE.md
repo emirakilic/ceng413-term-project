@@ -30,6 +30,7 @@
 | Sprint progress | `app/progress.py` | Verified requirements per day, calculated from the run history; shown on the home page |
 | Sign-in, sessions, who may send which form | `app/auth.py` (rules), `app/routers/login.py` (pages), middleware in `app/main.py` | A new POST route needs a row in `PERMISSIONS` |
 | Users, audit log tables | `app/schema.sql` | Audit log is append-only (trigger); users are made inactive, never deleted |
+| Evidence files on run steps | `app/routers/attachments.py`, `attachments` table in `app/schema.sql` | Files live in Postgres; type checked from the first bytes |
 | Audit history and members | `app/routers/admin_pages.py`, `app/audit.py` | Audit entries are written with the changed data; members are admin-only |
 | Sprint board, test history | `app/routers/board.py` | Reads statuses from `status_queries.py`; no writes |
 | Overview page (/) | `app/routers/home.py` | Counts and active sprints; works without a database |
