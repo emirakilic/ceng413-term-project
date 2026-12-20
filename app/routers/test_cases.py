@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import db
 from app.status import TestStatus
-from app.status_queries import latest_run_id, latest_step_counts, step_results, test_case_status
+from app.status_queries import counted_run_id, latest_step_counts, step_results, test_case_status
 from app.templating import templates
 
 router = APIRouter(tags=["test cases"])
@@ -169,10 +169,11 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
             (test_case_id,),
         ).fetchall()
         requirements = project_requirements(conn, test_case_id, test_case["project_id"])
-        status = test_case_status(conn, test_case_id)  # status of the latest run
+        status = test_case_status(conn, test_case_id)  # status of the latest counted run
         counts = latest_step_counts(conn, test_case_id)
-        # The latest run (None if the test never ran) and the result of each step in it.
-        run_id = latest_run_id(conn, test_case_id)
+        # The run the status comes from (None if the test never ran or every run was
+        # cancelled) and the result of each step in it, so the steps agree with the badge.
+        run_id = counted_run_id(conn, test_case_id)
         latest_run = None
         if run_id is not None:
             latest_run = conn.execute(

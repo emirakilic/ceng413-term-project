@@ -45,11 +45,15 @@ def add_step(test_case_id: int) -> None:
         )
 
 
-def run(test_case_id: int, *results: str) -> None:
-    """Record a run: results[i] is the result of step i+1. Fewer results = later steps not entered."""
+def run(test_case_id: int, *results: str, at=None) -> int:
+    """Record a run and return its id: results[i] is the result of step i+1.
+
+    Fewer results = later steps not entered. `at` sets when the run started (default: now).
+    """
     with db.connect() as conn:
         run_id = conn.execute(
-            "INSERT INTO test_runs (test_case_id) VALUES (%s) RETURNING id", (test_case_id,)
+            "INSERT INTO test_runs (test_case_id, created_at) VALUES (%s, COALESCE(%s, now())) RETURNING id",
+            (test_case_id, at),
         ).fetchone()["id"]
         steps = conn.execute(
             "SELECT id FROM test_steps WHERE test_case_id = %s ORDER BY position", (test_case_id,)
@@ -59,3 +63,10 @@ def run(test_case_id: int, *results: str) -> None:
                 "INSERT INTO step_results (test_run_id, test_step_id, result) VALUES (%s, %s, %s)",
                 (run_id, step["id"], result),
             )
+    return run_id
+
+
+def cancel(run_id: int) -> None:
+    """Mark a run as cancelled (the cancel page itself is a separate change)."""
+    with db.connect() as conn:
+        conn.execute("UPDATE test_runs SET status = 'cancelled' WHERE id = %s", (run_id,))
