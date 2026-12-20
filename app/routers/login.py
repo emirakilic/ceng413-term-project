@@ -4,7 +4,7 @@ import psycopg
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import auth, db
+from app import audit, auth, db
 from app.templating import templates
 
 router = APIRouter(tags=["sign in"])
@@ -46,6 +46,11 @@ def login_submit(
     try:
         with db.connect() as conn:
             user = auth.check_sign_in(conn, email, password)
+            if user is None:
+                audit.record(conn, request, "access", "user", None, "Failed sign-in")
+            else:
+                request.state.user = user
+                audit.record(conn, request, "access", "user", user["id"], "Signed in")
     except psycopg.Error:
         return login_page(request, next_url, "The database is not reachable, try again", email, status=503)
     if user is None:
@@ -64,7 +69,12 @@ def login_submit(
 
 
 @router.post("/logout")
-def logout() -> RedirectResponse:
+def logout(request: Request) -> RedirectResponse:
+    if db.is_configured():
+        with db.connect() as conn:
+            user = getattr(request.state, "user", None)
+            if user is not None:
+                audit.record(conn, request, "access", "user", user["id"], "Signed out")
     response = RedirectResponse("/login", status_code=303)
     response.delete_cookie(auth.SESSION_COOKIE, path="/")
     return response

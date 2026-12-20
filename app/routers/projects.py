@@ -19,7 +19,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import db
+from app import audit, db
 from app.templating import templates
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -36,12 +36,14 @@ def list_projects(include_archived: bool = False) -> list[dict]:
         return conn.execute(sql).fetchall()
 
 
-def create_project(name: str, description: str) -> int:
+def create_project(name: str, description: str, request: Request | None = None) -> int:
     with db.connect() as conn:
         row = conn.execute(
             "INSERT INTO projects (name, description) VALUES (%s, %s) RETURNING id",
             (name, description),
         ).fetchone()
+        if request is not None:
+            audit.record(conn, request, "create", "project", row["id"], f"Created project {name}", None, name)
     return row["id"]
 
 
@@ -62,6 +64,7 @@ def projects_page(request: Request, error: str = "", include_archived: bool = Fa
 
 @router.post("")
 def projects_create(
+    request: Request,
     name: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
 ) -> RedirectResponse:
@@ -70,7 +73,7 @@ def projects_create(
         return RedirectResponse("/projects?error=Name+is+required", status_code=303)
     if len(name) > NAME_MAX:
         return RedirectResponse("/projects?error=Name+is+too+long", status_code=303)
-    create_project(name, description.strip())
+    create_project(name, description.strip(), request)
     return RedirectResponse("/projects", status_code=303)
 
 
@@ -131,6 +134,7 @@ def project_edit_page(request: Request, project_id: int, error: str = "") -> HTM
 
 @router.post("/{project_id}/edit")
 def project_edit_save(
+    request: Request,
     project_id: int,
     name: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
@@ -146,10 +150,25 @@ def project_edit_save(
         return RedirectResponse(f"{edit_url}?error=Name+is+too+long", status_code=303)
 
     with db.connect() as conn:
+        old = conn.execute("SELECT name, description FROM projects WHERE id = %s", (project_id,)).fetchone()
         project = conn.execute(
             "UPDATE projects SET name = %s, description = %s WHERE id = %s RETURNING id",
             (name, description.strip(), project_id),
         ).fetchone()
+        if project is not None:
+            if old and (old["name"] != name or old["description"] != description.strip()):
+                old_summary = f"{old['name']} — {old['description']}"
+                new_summary = f"{name} — {description.strip()}"
+                audit.record(
+                    conn,
+                    request,
+                    "change",
+                    "project",
+                    project_id,
+                    f"Changed project {name}",
+                    old_summary,
+                    new_summary,
+                )
 
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -158,15 +177,19 @@ def project_edit_save(
 
 
 @router.post("/{project_id}/archive")
-def project_archive(project_id: int) -> RedirectResponse:
+def project_archive(request: Request, project_id: int) -> RedirectResponse:
     if not db.is_configured():
         raise HTTPException(status_code=503, detail="Database is not configured")
 
     with db.connect() as conn:
         project = conn.execute(
-            "UPDATE projects SET archived = TRUE WHERE id = %s RETURNING id",
+            "UPDATE projects SET archived = TRUE WHERE id = %s AND archived = FALSE RETURNING id",
             (project_id,),
         ).fetchone()
+        if project is not None:
+            audit.record(
+                conn, request, "change", "project", project_id, "Archived project", "active", "archived"
+            )
 
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -175,15 +198,19 @@ def project_archive(project_id: int) -> RedirectResponse:
 
 
 @router.post("/{project_id}/unarchive")
-def project_unarchive(project_id: int) -> RedirectResponse:
+def project_unarchive(request: Request, project_id: int) -> RedirectResponse:
     if not db.is_configured():
         raise HTTPException(status_code=503, detail="Database is not configured")
 
     with db.connect() as conn:
         project = conn.execute(
-            "UPDATE projects SET archived = FALSE WHERE id = %s RETURNING id",
+            "UPDATE projects SET archived = FALSE WHERE id = %s AND archived = TRUE RETURNING id",
             (project_id,),
         ).fetchone()
+        if project is not None:
+            audit.record(
+                conn, request, "change", "project", project_id, "Restored project", "archived", "active"
+            )
 
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")

@@ -11,7 +11,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import db
+from app import audit, db
 from app.status import TestStatus
 from app.status_queries import counted_run_id, latest_step_counts, step_results, test_case_status
 from app.templating import templates
@@ -63,12 +63,16 @@ def status_summary(tests: list[dict]) -> dict:
     }
 
 
-def create_test_case(project_id: int, title: str, description: str) -> int:
+def create_test_case(project_id: int, title: str, description: str, request: Request | None = None) -> int:
     with db.connect() as conn:
         row = conn.execute(
             "INSERT INTO test_cases (project_id, title, description) VALUES (%s, %s, %s) RETURNING id",
             (project_id, title, description),
         ).fetchone()
+        if request is not None:
+            audit.record(
+                conn, request, "create", "test_case", row["id"], f"Created test {title}", None, title
+            )
     return row["id"]
 
 
@@ -95,6 +99,7 @@ def test_cases_page(request: Request, project_id: int, error: str = "") -> HTMLR
 
 @router.post("/projects/{project_id}/tests")
 def test_cases_create(
+    request: Request,
     project_id: int,
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
@@ -109,7 +114,7 @@ def test_cases_create(
         return RedirectResponse(page + "?error=Title+is+required", status_code=303)
     if len(title) > TITLE_MAX:
         return RedirectResponse(page + "?error=Title+is+too+long", status_code=303)
-    create_test_case(project_id, title, description.strip())
+    create_test_case(project_id, title, description.strip(), request)
     return RedirectResponse(page, status_code=303)
 
 
@@ -199,6 +204,7 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
 
 @router.post("/tests/{test_case_id}/steps")
 def step_add(
+    request: Request,
     test_case_id: int,
     action: Annotated[str, Form()] = "",
     expected: Annotated[str, Form()] = "",
@@ -214,15 +220,27 @@ def step_add(
             "SELECT COALESCE(MAX(position), 0) + 1 AS next FROM test_steps WHERE test_case_id = %s",
             (test_case_id,),
         ).fetchone()
-        conn.execute(
-            "INSERT INTO test_steps (test_case_id, position, action, expected) VALUES (%s, %s, %s, %s)",
+        step = conn.execute(
+            "INSERT INTO test_steps (test_case_id, position, action, expected) "
+            "VALUES (%s, %s, %s, %s) RETURNING id",
             (test_case_id, row["next"], action, expected.strip()),
+        ).fetchone()
+        audit.record(
+            conn,
+            request,
+            "create",
+            "test_step",
+            step["id"],
+            f"Added step {row['next']} to {get_test_case(conn, test_case_id)['title']}",
+            None,
+            action,
         )
     return back_to_test(test_case_id)
 
 
 @router.post("/steps/{step_id}/edit")
 def step_edit(
+    request: Request,
     step_id: int,
     action: Annotated[str, Form()] = "",
     expected: Annotated[str, Form()] = "",
@@ -231,21 +249,34 @@ def step_edit(
     action = action.strip()
     with db.connect() as conn:
         step = get_step(conn, step_id)
+        old = conn.execute("SELECT action, expected FROM test_steps WHERE id = %s", (step_id,)).fetchone()
         if not action:
             return back_to_test(step["test_case_id"], "Step action is required")
         conn.execute(
             "UPDATE test_steps SET action = %s, expected = %s WHERE id = %s",
             (action, expected.strip(), step_id),
         )
+        if old["action"] != action or old["expected"] != expected.strip():
+            audit.record(
+                conn,
+                request,
+                "change",
+                "test_step",
+                step_id,
+                "Changed a test step",
+                f"{old['action']} — {old['expected']}",
+                f"{action} — {expected.strip()}",
+            )
     return back_to_test(step["test_case_id"])
 
 
 @router.post("/steps/{step_id}/delete")
-def step_delete(step_id: int) -> RedirectResponse:
+def step_delete(request: Request, step_id: int) -> RedirectResponse:
     require_db()
     # Both statements run in one connection, so they are saved together (one transaction).
     with db.connect() as conn:
         step = get_step(conn, step_id)
+        old = conn.execute("SELECT action, expected FROM test_steps WHERE id = %s", (step_id,)).fetchone()
         # A step that already has results in a run must stay: deleting it would also delete
         # those results (ON DELETE CASCADE), and a failed test could silently turn passed.
         has_results = conn.execute(
@@ -254,6 +285,16 @@ def step_delete(step_id: int) -> RedirectResponse:
         if has_results:
             return back_to_test(step["test_case_id"], "This step has results and cannot be deleted")
         conn.execute("DELETE FROM test_steps WHERE id = %s", (step_id,))
+        audit.record(
+            conn,
+            request,
+            "delete",
+            "test_step",
+            step_id,
+            "Deleted a test step",
+            f"{old['action']} — {old['expected']}",
+            None,
+        )
         # Close the gap: every step after the deleted one moves up by one.
         conn.execute(
             "UPDATE test_steps SET position = position - 1 WHERE test_case_id = %s AND position > %s",
@@ -262,7 +303,7 @@ def step_delete(step_id: int) -> RedirectResponse:
     return back_to_test(step["test_case_id"])
 
 
-def swap_with_neighbour(step_id: int, direction: str) -> RedirectResponse:
+def swap_with_neighbour(request: Request, step_id: int, direction: str) -> RedirectResponse:
     """Move a step one place up or down by swapping positions with its neighbour.
 
     "up" looks for the step just before it, "down" for the step just after it.
@@ -287,6 +328,16 @@ def swap_with_neighbour(step_id: int, direction: str) -> RedirectResponse:
                 "UPDATE test_steps SET position = %s WHERE id = %s",
                 (neighbour["position"], step["id"]),
             )
+            audit.record(
+                conn,
+                request,
+                "change",
+                "test_step",
+                step_id,
+                "Changed test step order",
+                str(step["position"]),
+                str(neighbour["position"]),
+            )
             conn.execute(
                 "UPDATE test_steps SET position = %s WHERE id = %s",
                 (step["position"], neighbour["id"]),
@@ -295,13 +346,13 @@ def swap_with_neighbour(step_id: int, direction: str) -> RedirectResponse:
 
 
 @router.post("/steps/{step_id}/up")
-def step_up(step_id: int) -> RedirectResponse:
-    return swap_with_neighbour(step_id, "up")
+def step_up(request: Request, step_id: int) -> RedirectResponse:
+    return swap_with_neighbour(request, step_id, "up")
 
 
 @router.post("/steps/{step_id}/down")
-def step_down(step_id: int) -> RedirectResponse:
-    return swap_with_neighbour(step_id, "down")
+def step_down(request: Request, step_id: int) -> RedirectResponse:
+    return swap_with_neighbour(request, step_id, "down")
 
 
 # ---------------------------------------------------------------------------
@@ -330,6 +381,7 @@ def project_requirements(conn, test_case_id: int, project_id: int) -> list[dict]
 
 @router.post("/tests/{test_case_id}/requirements")
 def test_case_link_requirements(
+    request: Request,
     test_case_id: int,
     requirement_id: Annotated[list[int] | None, Form()] = None,
 ) -> RedirectResponse:
@@ -342,6 +394,12 @@ def test_case_link_requirements(
         # Only requirements of the same project may be linked (someone could send any id by hand).
         if not chosen <= allowed:
             return back_to_test(test_case_id, "Requirement is not in this project")
+        old = {
+            row["requirement_id"]
+            for row in conn.execute(
+                "SELECT requirement_id FROM test_case_requirements WHERE test_case_id = %s", (test_case_id,)
+            ).fetchall()
+        }
         # Replace the old links with the new ones. Same connection = one transaction,
         # so the test is never left with half of its links.
         conn.execute("DELETE FROM test_case_requirements WHERE test_case_id = %s", (test_case_id,))
@@ -349,6 +407,17 @@ def test_case_link_requirements(
             conn.execute(
                 "INSERT INTO test_case_requirements (test_case_id, requirement_id) VALUES (%s, %s)",
                 (test_case_id, rid),
+            )
+        if old != chosen:
+            audit.record(
+                conn,
+                request,
+                "change",
+                "test_case",
+                test_case_id,
+                f"Changed requirement links for {test_case['title']}",
+                ", ".join(map(str, sorted(old))),
+                ", ".join(map(str, sorted(chosen))),
             )
     return back_to_test(test_case_id)
 
@@ -362,7 +431,7 @@ def test_case_link_requirements(
 
 
 @router.post("/tests/{test_case_id}/copy")
-def test_case_copy(test_case_id: int) -> RedirectResponse:
+def test_case_copy(request: Request, test_case_id: int) -> RedirectResponse:
     require_db()
     # Everything happens in one connection = one transaction: if any statement fails,
     # nothing is saved, so there is never a half-made copy.
@@ -373,6 +442,7 @@ def test_case_copy(test_case_id: int) -> RedirectResponse:
             "INSERT INTO test_cases (project_id, title, description) VALUES (%s, %s, %s) RETURNING id",
             (original["project_id"], title, original["description"]),
         ).fetchone()["id"]
+        audit.record(conn, request, "create", "test_case", new_id, f"Copied {original['title']}", None, title)
         # INSERT ... SELECT: new rows for the copy, filled from the original's rows.
         conn.execute(
             "INSERT INTO test_steps (test_case_id, position, action, expected)"

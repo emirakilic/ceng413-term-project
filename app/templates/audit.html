@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Audit log</h1><p class="muted">Recorded actions are permanent and cannot be edited or deleted.</p></div>
+</div>
+
+<form class="card toolbar" method="get" action="/audit" style="padding:1rem; margin-bottom:1rem">
+  <div><label for="q">Search</label><input id="q" name="q" value="{{ q }}" maxlength="120" placeholder="Search entries"></div>
+  <div><label for="user_id">Person</label><select id="user_id" name="user_id"><option value="">Everyone</option>
+    {% for person in people %}<option value="{{ person.id }}"{% if selected_user|string == person.id|string %} selected{% endif %}>{{ person.name }}</option>{% endfor %}
+  </select></div>
+  <div><label for="action">Action</label><select id="action" name="action"><option value="">All actions</option>
+    {% for item in actions %}<option value="{{ item }}"{% if selected_action == item %} selected{% endif %}>{{ item|capitalize }}</option>{% endfor %}
+  </select></div>
+  <div class="actions"><button type="submit">Filter</button><a href="/audit">Clear</a></div>
+</form>
+
+<div class="card">
+  <div style="padding:1rem 1.25rem; border-bottom:1px solid var(--line)"><b>{{ total }}</b> entries</div>
+  {% if entries %}
+    {% for entry in entries %}
+      <article style="padding:1rem 1.25rem; border-bottom:1px solid var(--line)">
+        <div class="row" style="flex-wrap:wrap; gap:.5rem">
+          <time class="muted" datetime="{{ entry.at.isoformat() }}">{{ entry.at.strftime("%Y-%m-%d %H:%M:%S %Z") }}</time>
+          <span class="badge {{ entry.action }}">{{ entry.action|capitalize }}</span>
+          <span><b>{{ entry.user_name or "System / signed out" }}</b> {{ entry.summary }}</span>
+          <span class="sp"></span><span class="tag">{{ entry.entity_type }}{% if entry.entity_id %} #{{ entry.entity_id }}{% endif %}</span>
+        </div>
+        {% if entry.old_value is not none or entry.new_value is not none %}
+          <div style="margin:.5rem 0 0 1rem; color:var(--muted)">
+            {% if entry.old_value is not none %}<span>{{ entry.old_value }}</span>{% endif %}
+            {% if entry.old_value is not none and entry.new_value is not none %}<span aria-label="changed to"> → </span>{% endif %}
+            {% if entry.new_value is not none %}<span>{{ entry.new_value }}</span>{% endif %}
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+    <div class="actions" style="padding:1rem; justify-content:space-between">
+      <span class="muted">Page {{ page }} of {{ pages }}</span>
+      <span class="actions">
+        {% if page > 1 %}<a href="{{ previous_url }}">Previous</a>{% endif %}
+        {% if page < pages %}<a href="{{ next_url }}">Next</a>{% endif %}
+      </span>
+    </div>
+  {% else %}
+    <p style="padding:1rem 1.25rem">No audit entries match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}
