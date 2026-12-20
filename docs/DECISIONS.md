@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-21 — The prototype's look, colours only
+
+- **Context:** Baran's prototype (`docs/design/pebble-prototype.html`) has a warmer look and a sign-in page with a pebble crew. The demo is the next day, so changing page layouts was too risky.
+- **Decision:** Only the colours, type, corners and shadows in `base.html` change (stone greys with an amber accent, light and dark), and the sign-in page gets the prototype's two-panel layout with the crew: their eyes follow the cursor, they turn away while a password is typed, one peeks when the password is shown, they shake after a wrong password. The crew is decoration (`aria-hidden`), keeps still with "reduce motion", and the prototype's demo accounts and shared password are left out. No outside fonts: the prototype's Google Fonts are replaced by the system font. Every page keeps its markup, so no route or test changed.
+- **Consequences:** The app looks like the prototype without new risk. The prototype's new layouts (home, requirement trace, step-by-step run) stay for after the demo.
+- **Status:** accepted
+
 ### 2026-12-21 — One click saves once (double submit)
 
 - **Context:** In other groups' demos, pressing "Save" several times quickly created the same row many times, and the teacher tries this.

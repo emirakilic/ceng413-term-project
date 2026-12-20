@@ -65,3 +65,22 @@ def test_overview_has_no_system_status_card(client, clean_db):
     page = client.get("/").text
     assert "System status" not in page
     assert "Go to projects" not in page
+
+
+# --- New look from Baran's prototype -------------------------------------------------------
+
+
+def test_sign_in_page_has_the_crew_and_no_outside_files(anon_client):
+    page = anon_client.get("/login").text
+    assert 'id="crew"' in page and page.count('class="crewc"') == 4
+    assert "prefers-reduced-motion" in page  # the crew keeps still for people who ask for less motion
+    assert 'id="peek"' in page  # show / hide password
+    assert "Prototype accounts" not in page  # no demo accounts or shared password on the real sign-in
+    for outside in ("fonts.googleapis", "fonts.gstatic", "cdn.", '<link rel="stylesheet"'):
+        assert outside not in page
+
+
+def test_pages_use_the_stone_and_amber_colours(client):
+    page = client.get("/").text
+    assert "--accent:#e3a03a" in page and "--bg:#f5f3ef" in page
+    assert "fonts.googleapis" not in page
