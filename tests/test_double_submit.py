@@ -71,3 +71,55 @@ def test_pages_block_a_second_send_in_the_browser(client):
     page = client.get("/projects").text
     assert "form.dataset.sent" in page
     assert 'addEventListener("submit"' in page
+
+
+# --- Found by Baran: file uploads and very large requests ------------------------------
+
+
+def test_same_file_sent_twice_quickly_is_saved_once(client, guard_on, project_id):
+    """A multipart send has a new random boundary every time; the key must ignore it."""
+    from tests.factories import make_test, run
+
+    test_id = make_test(project_id, steps=1)
+    run_id = run(test_id)
+    with db.connect() as conn:
+        step_id = conn.execute("SELECT id FROM test_steps WHERE test_case_id = %s", (test_id,)).fetchone()[
+            "id"
+        ]
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    for _ in range(2):
+        client.post(
+            f"/runs/{run_id}/steps/{step_id}/attachments",
+            files={"file": ("shot.png", png, "image/png")},
+            follow_redirects=False,
+        )
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM attachments").fetchone()["n"] == 1
+
+
+def test_boundary_does_not_change_the_key():
+    body_a = b"--AAA\r\nContent-Disposition: form-data; name=x\r\n\r\n1\r\n--AAA--"
+    body_b = body_a.replace(b"AAA", b"BBB")
+    key_a = main.form_key(1, "/p", "multipart/form-data; boundary=AAA", body_a)
+    key_b = main.form_key(1, "/p", 'multipart/form-data; boundary="BBB"', body_b)
+    assert key_a == key_b
+    assert key_a != main.form_key(2, "/p", "multipart/form-data; boundary=AAA", body_a)
+
+
+def test_request_bigger_than_the_app_accepts_is_refused_unread(client):
+    big = b"x" * (main.MAX_POST_BYTES + 1)
+    r = client.post("/projects", content=big, headers={"content-type": "application/x-www-form-urlencoded"})
+    assert r.status_code == 413
+    assert "at most 5 MB" in r.text
+    assert project_count() == 0
+
+
+def test_request_without_a_length_is_refused(client):
+    def chunks():
+        yield b"name=Streamed"
+
+    r = client.post(
+        "/projects", content=chunks(), headers={"content-type": "application/x-www-form-urlencoded"}
+    )
+    assert r.status_code == 413
+    assert project_count() == 0

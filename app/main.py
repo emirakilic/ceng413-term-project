@@ -11,6 +11,7 @@ Every other page needs a signed-in user (see app/auth.py and the middleware belo
 
 import hashlib
 import logging
+import re
 import time
 from contextlib import asynccontextmanager
 from urllib.parse import quote
@@ -102,6 +103,10 @@ def signed_in_user(cookie: str | None) -> dict | None:
 DUPLICATE_WINDOW = 1.5
 _recent_posts: dict[str, float] = {}
 
+# The biggest thing any form here sends is one 5 MB file plus a few fields. A bigger
+# request is refused before it is read, so it never fills the memory.
+MAX_POST_BYTES = 6 * 1024 * 1024
+
 
 def clock() -> float:
     return time.monotonic()
@@ -115,6 +120,19 @@ def is_repeat(key: str, now: float) -> bool:
         return True
     _recent_posts[key] = now
     return False
+
+
+def form_key(user_id: int, path: str, content_type: str, body: bytes) -> str:
+    """What makes two sends "the same form": who, where and what was sent.
+
+    A file upload (multipart) splits its parts with a random "boundary" that is new on
+    every send, so the boundary is taken out first; otherwise the same file sent twice
+    would never look the same.
+    """
+    match = re.search(r"boundary=\"?([^\";]+)", content_type)
+    if match:
+        body = body.replace(match.group(1).encode(), b"")
+    return hashlib.sha256(f"{user_id}|{path}|".encode() + body).hexdigest()
 
 
 def back_to_form(request: Request) -> RedirectResponse:
@@ -139,8 +157,11 @@ async def sign_in_required(request: Request, call_next):
     if request.method not in ("GET", "HEAD") and not auth.may_post(user["role"], request.url.path):
         return templates.TemplateResponse(request, "forbidden.html", {"role": user["role"]}, status_code=403)
     if request.method == "POST":
-        body = await request.body()  # Starlette keeps it, so the route can still read it
-        key = hashlib.sha256(f"{user['id']}|{request.url.path}|".encode() + body).hexdigest()
+        length = request.headers.get("content-length", "")
+        if not length.isdigit() or int(length) > MAX_POST_BYTES:
+            return templates.TemplateResponse(request, "too_large.html", {}, status_code=413)
+        body = await request.body()  # at most MAX_POST_BYTES; Starlette keeps it for the route
+        key = form_key(user["id"], request.url.path, request.headers.get("content-type", ""), body)
         if is_repeat(key, clock()):
             log.info("double submit ignored: %s", request.url.path)
             return back_to_form(request)
