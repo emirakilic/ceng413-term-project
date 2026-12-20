@@ -28,6 +28,7 @@
 | Status logic | `app/status.py` | Pure functions, no DB |
 | Status from DB | `app/status_queries.py` | Takes an open connection; the latest run that was not cancelled counts |
 | Sprint progress | `app/progress.py` | Verified requirements per day, calculated from the run history; shown on the home page |
+| Users, audit log tables | `app/schema.sql` | Audit log is append-only (trigger); users are made inactive, never deleted |
 | Sprint board, test history | `app/routers/board.py` | Reads statuses from `status_queries.py`; no writes |
 | Overview page (/) | `app/routers/home.py` | Counts and active sprints; works without a database |
 | Look and feel, theme | `app/templates/base.html` | All CSS and the theme script in one place; no external fonts or scripts |

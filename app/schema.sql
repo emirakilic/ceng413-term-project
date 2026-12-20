@@ -101,3 +101,45 @@ CREATE TABLE IF NOT EXISTS step_results (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (test_run_id, test_step_id)
 );
+
+-- People who can sign in. Roles are global (one role per person for every project).
+-- Nobody is deleted: a person who leaves is made inactive, so the audit log keeps who did what.
+-- The e-mail is stored in lower case (the app lowers it), so "Emira@..." and "emira@..." are one account.
+CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL PRIMARY KEY,
+    name          TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE CHECK (email = lower(email)),
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL CHECK (role IN ('admin', 'analyst', 'qa', 'viewer')),
+    active        BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Who changed what and when. Rows are only ever added (see the trigger below).
+-- user_id is empty when nobody was signed in (for example a failed sign-in).
+-- ON DELETE RESTRICT: a user who has log entries can never be deleted, only made inactive.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id          SERIAL PRIMARY KEY,
+    at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    user_id     INTEGER REFERENCES users(id) ON DELETE RESTRICT,
+    action      TEXT NOT NULL CHECK (action IN ('create', 'change', 'delete', 'run', 'role', 'access')),
+    entity_type TEXT NOT NULL,
+    entity_id   INTEGER,
+    summary     TEXT NOT NULL,
+    old_value   TEXT,
+    new_value   TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log (at DESC);
+
+-- The audit log cannot be changed or deleted, not even by a bug in our own code:
+-- the database refuses every UPDATE and DELETE on it.
+CREATE OR REPLACE FUNCTION audit_log_is_append_only() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_log is append-only: rows cannot be changed or deleted';
+END;
+$$;
+DROP TRIGGER IF EXISTS audit_log_append_only ON audit_log;
+CREATE TRIGGER audit_log_append_only
+    BEFORE UPDATE OR DELETE ON audit_log
+    FOR EACH ROW EXECUTE FUNCTION audit_log_is_append_only();

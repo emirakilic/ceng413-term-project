@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-20 — Own accounts with global roles; an append-only audit log
+
+- **Context:** The teacher expects sign-in with roles and an audit log. VibeHub's login proxy needs an SSO provider, and none is set up for our tenant (seen while creating the project on 2026-12-07). The demo also needs one account per role, which we can create ourselves.
+- **Decision:** A `users` table with our own e-mail + password accounts (the sign-in itself comes in its own change) and one global role per person: admin, analyst, qa or viewer. People are never deleted, only made inactive. `audit_log` only grows: a trigger in the database refuses every UPDATE and DELETE, and `user_id` uses `ON DELETE RESTRICT` so a log entry can never lose its author. E-mails are stored in lower case (a CHECK enforces it).
+- **Consequences:** Works the same locally, in CI and on VibeHub. Roles are not per project, which is enough for one team. If the login proxy is ever set up, accounts can be linked to it later. Tests can still empty the log with TRUNCATE, which the trigger does not block.
+- **Status:** accepted
+
 ### 2026-12-20 — Cancelled runs never count; sprint progress is calculated
 
 - **Context:** Runs can now be cancelled (with a reason). The home page also needs a daily "verified" line per sprint.
