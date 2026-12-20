@@ -76,6 +76,7 @@ def test_admin_can_add_member_and_password_is_not_logged(client, clean_db):
             "role": "qa",
             **credential_form(TEST_PASSWORD),
         },
+        follow_redirects=False,
     )
     assert response.status_code == 303
     with db.connect() as conn:
@@ -100,6 +101,7 @@ def test_member_add_rejects_duplicate_email_and_short_password(client, clean_db)
             "role": "viewer",
             **credential_form(TEST_PASSWORD),
         },
+        follow_redirects=False,
     )
     short = client.post(
         "/members",
@@ -109,6 +111,7 @@ def test_member_add_rejects_duplicate_email_and_short_password(client, clean_db)
             "role": "viewer",
             **credential_form("tiny"),
         },
+        follow_redirects=False,
     )
     assert "already+exists" in duplicate.headers["location"]
     assert "12+to+256" in short.headers["location"]
@@ -121,8 +124,8 @@ def test_admin_can_change_role_and_audit_only_actual_change(client, clean_db):
         actor_id = conn.execute("SELECT id FROM users WHERE email = 'admin@pebble.test'").fetchone()["id"]
     before = log_count(actor_id)
 
-    changed = client.post(f"/members/{target}/role", data={"role": "qa"})
-    unchanged = client.post(f"/members/{target}/role", data={"role": "qa"})
+    changed = client.post(f"/members/{target}/role", data={"role": "qa"}, follow_redirects=False)
+    unchanged = client.post(f"/members/{target}/role", data={"role": "qa"}, follow_redirects=False)
     assert changed.status_code == unchanged.status_code == 303
     with db.connect() as conn:
         role = conn.execute("SELECT role FROM users WHERE id = %s", (target,)).fetchone()["role"]
@@ -132,7 +135,7 @@ def test_admin_can_change_role_and_audit_only_actual_change(client, clean_db):
 
 def test_admin_can_deactivate_and_reactivate_member(client, clean_db):
     target = make_user("viewer", "member@pebble.test", "Target Person")
-    response = client.post(f"/members/{target}/active", data={"active": "false"})
+    response = client.post(f"/members/{target}/active", data={"active": "false"}, follow_redirects=False)
     assert response.status_code == 303
     with db.connect() as conn:
         row = conn.execute("SELECT active FROM users WHERE id = %s", (target,)).fetchone()
@@ -141,7 +144,7 @@ def test_admin_can_deactivate_and_reactivate_member(client, clean_db):
     target_row = re.search(r"<b>Target Person</b>.*?</tr>", page, re.DOTALL)
     assert target_row is not None and "Never" in target_row.group()
 
-    response = client.post(f"/members/{target}/active", data={"active": "true"})
+    response = client.post(f"/members/{target}/active", data={"active": "true"}, follow_redirects=False)
     assert response.status_code == 303
     with db.connect() as conn:
         row = conn.execute("SELECT active FROM users WHERE id = %s", (target,)).fetchone()
@@ -151,15 +154,15 @@ def test_admin_can_deactivate_and_reactivate_member(client, clean_db):
 def test_admin_cannot_change_own_role_or_deactivate_self(client, clean_db):
     with db.connect() as conn:
         actor_id = conn.execute("SELECT id FROM users WHERE email = 'admin@pebble.test'").fetchone()["id"]
-    role = client.post(f"/members/{actor_id}/role", data={"role": "viewer"})
-    active = client.post(f"/members/{actor_id}/active", data={"active": "false"})
+    role = client.post(f"/members/{actor_id}/role", data={"role": "viewer"}, follow_redirects=False)
+    active = client.post(f"/members/{actor_id}/active", data={"active": "false"}, follow_redirects=False)
     assert "own+role" in role.headers["location"]
     assert "own+account" in active.headers["location"]
 
 
 def test_deactivating_an_admin_keeps_the_other_active(client, clean_db):
     target = make_user("admin", "second-admin@pebble.test")
-    response = client.post(f"/members/{target}/active", data={"active": "false"})
+    response = client.post(f"/members/{target}/active", data={"active": "false"}, follow_redirects=False)
     assert response.status_code == 303
     with db.connect() as conn:
         active_admins = conn.execute(

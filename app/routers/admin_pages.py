@@ -72,7 +72,6 @@ def audit_page(
             selected_user,
             selected_action,
             selected_action,
-            pattern,
             *([pattern] * 7),
         )
         total = conn.execute(
