@@ -39,6 +39,8 @@ probes, lost data, or duplicate side effects after a deploy.
 - Every team member can explain every file they commit (demo rule)
 - The audit log is append-only: never UPDATE or DELETE `audit_log` rows (the database refuses it)
 - Users are never deleted, only made inactive (`users.active`)
+- Every POST route has a row in `app/auth.py` `PERMISSIONS` (a test enforces it); permissions are checked on the server
+- Passwords are stored only as scrypt hashes; `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` come from the environment only
 
 ## Project — must not
 
@@ -48,6 +50,5 @@ probes, lost data, or duplicate side effects after a deploy.
 
 ## Non-goals (for now)
 
-- Login and per-role permissions (optional part of the brief)
 - File uploads for evidence (optional part of the brief)
 - A separate JavaScript frontend

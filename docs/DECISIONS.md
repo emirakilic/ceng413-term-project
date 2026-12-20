@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-20 — Sign-in with a signed cookie; permissions in one table
+
+- **Context:** The brief's optional part asks for roles, and the teacher expects a sign-in page. Baran's plan gives the role table: everyone reads; Admin and Analyst write epics and requirements; Admin, Analyst and QA write tests; Admin and QA run tests; only Admin deletes.
+- **Decision:** `app/auth.py`. Passwords: scrypt with a random salt per user, compared with `hmac.compare_digest`. Session: a cookie "user id . time . HMAC(SESSION_SECRET)", HttpOnly, SameSite=Lax, Secure on HTTPS, 12 hours; the user is loaded on every request, so making someone inactive signs them out at once. One middleware in `app/main.py` sends anyone without a valid cookie to `/login` (the probes stay open) and checks every form against the `PERMISSIONS` table on the server (403 otherwise). Projects and sprints count as planning (Admin, Analyst), like epics. A form not in the table is admin-only, and a test fails if a new form is added without a rule. One error message for a wrong e-mail or password. The first admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, once. Without a database there are no accounts and no data, so no sign-in is asked.
+- **Consequences:** Route files did not change: the whole permission story is one table that can be read in a minute. Buttons are not hidden yet for roles that cannot use them; pressing one shows "Not allowed" and changes nothing. No sign-in attempt limit yet.
+- **Status:** accepted
+
 ### 2026-12-20 — Own accounts with global roles; an append-only audit log
 
 - **Context:** The teacher expects sign-in with roles and an audit log. VibeHub's login proxy needs an SSO provider, and none is set up for our tenant (seen while creating the project on 2026-12-07). The demo also needs one account per role, which we can create ourselves.

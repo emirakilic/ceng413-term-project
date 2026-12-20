@@ -59,6 +59,12 @@ uvicorn app.main:app --reload --port 8080
 
 The app also starts without `DATABASE_URL`; pages then show that the database is not configured.
 
+To sign in locally, set two environment variables in the same terminal before starting the app:
+`ADMIN_EMAIL` (any e-mail) and `ADMIN_PASSWORD` (a password you make up). Bash uses `export NAME=value`,
+PowerShell uses `$env:NAME = "value"`. Keep them on your machine: never commit them or share them in the group.
+
+The admin is created once, on the first start with an empty `users` table for that e-mail.
+
 ## Tests and quality gate
 
 ```bash
@@ -84,6 +90,8 @@ All settings come from environment variables. No secrets in the code or the Dock
 |----------|--------|---------|
 | `DATABASE_URL` | VibeHub (linked postgres component) | Database connection |
 | `PORT` | Dockerfile default `8080` | Listen port |
+| `SESSION_SECRET` | VibeHub service settings (Emira) | Signs the sign-in cookie. Without it a random secret is made at start-up, so sessions end on every restart |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | VibeHub service settings (Emira) | The first admin, created once; later accounts come from the Members page |
 
 ## Engineering rules (course checklist)
 
@@ -91,7 +99,7 @@ All settings come from environment variables. No secrets in the code or the Dock
 |------|-------|
 | Stateless app, data in a VibeHub database | `app/db.py`, nothing written to local disk |
 | Non-root user, pinned base image | `Dockerfile` (`USER 10001`, `python:3.12-slim`) |
-| Keys and settings from environment variables | `DATABASE_URL`, `PORT`; `.env*` in `.gitignore` |
+| Keys and settings from environment variables | `DATABASE_URL`, `PORT`, the sign-in variables in the table above; `.env*` in `.gitignore` |
 | Health endpoint and resource limits | `/healthz`, `/readyz`; limits set on the VibeHub service |
 | Unit tests and a pipeline with a security check | `tests/`, `scripts/pipeline.sh`, `.github/workflows/ci.yml` |
 | README and AI use log | this file, `AI_LOG.md` |

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Not allowed</h1>
+  <p>Your role (<b>{{ role }}</b>) cannot do this. Nothing was changed.</p>
+  <p class="muted">Ask an admin if you need this permission.</p>
+  <p class="actions"><a href="/">Overview</a></p>
+</div>
+{% endblock %}
