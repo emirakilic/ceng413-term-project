@@ -38,6 +38,7 @@
 | Quality gate | `scripts/pipeline.sh`, `.github/workflows/ci.yml` | |
 | Platform samples | `.vibehub/samples/` | Reference only — not the deployable app |
 | Agent maps | `AGENTS.md`, `PRODUCT.md`, `docs/` | Thin indexes — same change-set as code |
+| Design prototype | `docs/design/pebble-prototype.html` | One clickable page with fake data (sign-in, roles, audit log, attachments, run cancel); not served by the app, not in the image |
 
 ## Do not put here
 
