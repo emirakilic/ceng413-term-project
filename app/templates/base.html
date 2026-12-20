@@ -73,6 +73,7 @@
     form.attach { display:flex; gap:.5rem; align-items:center; }
     form.attach input[type=file] { padding:.35rem; font-size:.82rem; }
     form.attach button { margin:0; white-space:nowrap; }
+    form[aria-busy="true"] button[type="submit"] { opacity:.55; cursor:progress; }
     .login { max-width:380px; margin:8vh auto 0; }
     .login h1 { margin-bottom:.2rem; }
     .login button { width:100%; margin-top:1.1rem; }
@@ -369,6 +370,24 @@
         var field = panel.querySelector("input, textarea, select");
         if (field) field.focus();
       }
+    });
+  });
+
+  // One click = one save. After a form is sent, the same form cannot be sent again until
+  // the next page arrives, so pressing "Save" five times quickly saves once. The server
+  // checks this too (app/main.py), because a browser without JavaScript skips this part.
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (form.method.toLowerCase() !== "post") return;
+    if (form.dataset.sent) { event.preventDefault(); return; }
+    form.dataset.sent = "1";
+    form.setAttribute("aria-busy", "true");
+  });
+  // Coming back with the browser's Back button shows the old page from memory: allow sending again.
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) document.querySelectorAll("form[data-sent]").forEach(function (form) {
+      delete form.dataset.sent;
+      form.removeAttribute("aria-busy");
     });
   });
 </script>

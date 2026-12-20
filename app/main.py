@@ -9,7 +9,9 @@ so the platform's probes always get an answer.
 Every other page needs a signed-in user (see app/auth.py and the middleware below).
 """
 
+import hashlib
 import logging
+import time
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
@@ -94,6 +96,34 @@ def signed_in_user(cookie: str | None) -> dict | None:
         return None  # database down: treated as signed out; the sign-in page says why
 
 
+# --- Double submit: the same form sent twice in a row is saved once ----------------
+# Key = who + where + exactly what was sent. The same key again within DUPLICATE_WINDOW
+# seconds is a double click (or a script repeating it), not a new decision.
+DUPLICATE_WINDOW = 1.5
+_recent_posts: dict[str, float] = {}
+
+
+def clock() -> float:
+    return time.monotonic()
+
+
+def is_repeat(key: str, now: float) -> bool:
+    for old_key, at in list(_recent_posts.items()):
+        if now - at > DUPLICATE_WINDOW:
+            del _recent_posts[old_key]
+    if key in _recent_posts:
+        return True
+    _recent_posts[key] = now
+    return False
+
+
+def back_to_form(request: Request) -> RedirectResponse:
+    """Send a repeated form back to the page it came from (only a path on this site)."""
+    referer = request.headers.get("referer", "")
+    path = "/" + referer.split("://", 1)[-1].split("/", 1)[-1] if "://" in referer else "/"
+    return RedirectResponse(auth.safe_next(path), status_code=303)
+
+
 @app.middleware("http")
 async def sign_in_required(request: Request, call_next):
     # Without a database there are no accounts and no data: every page only says
@@ -108,6 +138,12 @@ async def sign_in_required(request: Request, call_next):
     # Forms are checked on the server: hiding a button is not enough.
     if request.method not in ("GET", "HEAD") and not auth.may_post(user["role"], request.url.path):
         return templates.TemplateResponse(request, "forbidden.html", {"role": user["role"]}, status_code=403)
+    if request.method == "POST":
+        body = await request.body()  # Starlette keeps it, so the route can still read it
+        key = hashlib.sha256(f"{user['id']}|{request.url.path}|".encode() + body).hexdigest()
+        if is_repeat(key, clock()):
+            log.info("double submit ignored: %s", request.url.path)
+            return back_to_form(request)
     return await call_next(request)
 
 
