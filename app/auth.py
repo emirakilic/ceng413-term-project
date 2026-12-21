@@ -182,7 +182,7 @@ PERMISSIONS = [
     (r"/epics/\d+/(edit|requirements)", PLAN),
     (r"/requirements/\d+/edit", PLAN),
     (r"/projects/\d+/tests", WRITE_TESTS),
-    (r"/tests/\d+/(steps|requirements|copy)", WRITE_TESTS),
+    (r"/tests/\d+/(steps|requirements|copy|edit)", WRITE_TESTS),
     (r"/steps/\d+/(edit|up|down)", WRITE_TESTS),
     (r"/steps/\d+/delete", ADMIN),
     (r"/tests/\d+/runs", RUN_TESTS),
