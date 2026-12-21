@@ -144,7 +144,7 @@ CREATE TRIGGER audit_log_append_only
     BEFORE UPDATE OR DELETE ON audit_log
     FOR EACH ROW EXECUTE FUNCTION audit_log_is_append_only();
 
--- Evidence files (screenshots, PDFs) attached to one step of one run.
+-- Evidence files (screenshots, PDFs, text logs) attached to one step of one run.
 -- Stored in the database, not on disk: on VibeHub the disk is wiped on every restart,
 -- the database is not. The CHECKs repeat the app's limits so a bug cannot store more.
 CREATE TABLE IF NOT EXISTS attachments (
@@ -153,10 +153,18 @@ CREATE TABLE IF NOT EXISTS attachments (
     test_step_id INTEGER NOT NULL REFERENCES test_steps(id) ON DELETE CASCADE,
     filename     TEXT NOT NULL,
     content_type TEXT NOT NULL
-                 CHECK (content_type IN ('image/png', 'image/jpeg', 'image/webp', 'application/pdf')),
+                 CHECK (content_type IN ('image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'text/plain')),
     size_bytes   INTEGER NOT NULL CHECK (size_bytes BETWEEN 1 AND 5242880),
     data         BYTEA NOT NULL,
     uploaded_by  INTEGER REFERENCES users(id) ON DELETE RESTRICT,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS attachments_run ON attachments (test_run_id);
+
+-- Text files (.txt, .log) as evidence, added after the table already existed on the live site.
+-- CREATE TABLE IF NOT EXISTS above does nothing to a table that is already there, so the
+-- type list is replaced here. DROP ... IF EXISTS + ADD runs safely on every start, on a new
+-- database and on an old one. Postgres named the column's CHECK attachments_content_type_check.
+ALTER TABLE attachments DROP CONSTRAINT IF EXISTS attachments_content_type_check;
+ALTER TABLE attachments ADD CONSTRAINT attachments_content_type_check
+    CHECK (content_type IN ('image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'text/plain'));

@@ -65,7 +65,7 @@
 {% set can_attach = is_latest and me and me.role in ["admin", "qa"] %}
 <div class="card" id="files">
   <h2>Evidence files</h2>
-  <p class="muted">Screenshots or PDFs for each step: PNG, JPEG, WebP or PDF, at most 5 MB.</p>
+  <p class="muted">Screenshots, PDFs or logs for each step: PNG, JPEG, WebP, PDF, TXT or LOG, at most 5 MB.</p>
   <table>
     <thead><tr><th>#</th><th>Step</th><th>Files</th>{% if can_attach %}<th>Attach</th>{% endif %}</tr></thead>
     <tbody>
@@ -92,7 +92,7 @@
         {% if can_attach %}
           <td>
             <form method="post" action="/runs/{{ run.id }}/steps/{{ s.id }}/attachments" enctype="multipart/form-data" class="attach">
-              <input type="file" name="file" accept="image/png,image/jpeg,image/webp,application/pdf" required aria-label="File for step {{ s.position }}">
+              <input type="file" name="file" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,.txt,.log" required aria-label="File for step {{ s.position }}">
               <button type="submit">Attach</button>
             </form>
           </td>
