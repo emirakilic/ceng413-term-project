@@ -40,7 +40,7 @@
             {% else %}<span>{{ member.role|capitalize }}</span>{% endif %}
           </td>
           <td><span class="badge {{ 'passed' if member.active else 'closed' }}">{{ 'Active' if member.active else 'Inactive' }}</span></td>
-          <td class="muted">{{ member.last_seen.strftime("%Y-%m-%d %H:%M") if member.last_seen else "Never" }}</td>
+          <td class="muted">{{ (member.last_seen | local).strftime("%Y-%m-%d %H:%M") if member.last_seen else "Never" }}</td>
           <td class="right">
             <form method="post" action="/members/{{ member.id }}/active">
               <input type="hidden" name="active" value="{{ 'false' if member.active else 'true' }}">

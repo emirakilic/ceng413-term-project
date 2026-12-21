@@ -1,8 +1,11 @@
 """Shared Jinja2 template setup, so every router renders pages the same way."""
 
+from datetime import datetime
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+
+from app.progress import LOCAL_TIME
 
 templates = Jinja2Templates(directory=Path(__file__).with_name("templates"))
 
@@ -16,4 +19,10 @@ def filesize(size: int) -> str:
     return f"{size / (1024 * 1024):.1f} MB"
 
 
+def local(value: datetime | None) -> datetime | None:
+    """The same moment in Türkiye time (UTC+3). The database and the server use UTC."""
+    return value.astimezone(LOCAL_TIME) if value else None
+
+
 templates.env.filters["filesize"] = filesize
+templates.env.filters["local"] = local

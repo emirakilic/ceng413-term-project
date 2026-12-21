@@ -22,7 +22,7 @@
     {% for entry in entries %}
       <article style="padding:1rem 1.25rem; border-bottom:1px solid var(--line)">
         <div class="row" style="flex-wrap:wrap; gap:.5rem">
-          <time class="muted" datetime="{{ entry.at.isoformat() }}">{{ entry.at.strftime("%Y-%m-%d %H:%M:%S %Z") }}</time>
+          <time class="muted" datetime="{{ (entry.at | local).isoformat() }}">{{ (entry.at | local).strftime("%Y-%m-%d %H:%M:%S") }}</time>
           <span class="badge {{ entry.action }}">{{ entry.action|capitalize }}</span>
           <span><b>{{ entry.user_name or "System / signed out" }}</b> {{ entry.summary }}</span>
           <span class="sp"></span><span class="tag">{{ entry.entity_type }}{% if entry.entity_id %} #{{ entry.entity_id }}{% endif %}</span>

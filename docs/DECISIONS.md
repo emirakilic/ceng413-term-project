@@ -13,6 +13,13 @@
 - **Consequences:**
 - **Status:** accepted | superseded
 
+### 2026-12-22 — Times are stored in UTC, shown in Türkiye time
+
+- **Context:** The database and the server run on UTC, so every time on the pages was 3 hours behind the clock in Türkiye.
+- **Decision:** Times stay in UTC in the database. Pages show them in Türkiye time (fixed UTC+3) with the `local` template filter in `app/templating.py`, which uses the same `LOCAL_TIME` as the sprint progress chart.
+- **Consequences:** No table or query changed. A template that shows a time must use `(value | local).strftime(...)`.
+- **Status:** accepted
+
 ### 2026-12-21 — The prototype's look, colours only
 
 - **Context:** Baran's prototype (`docs/design/pebble-prototype.html`) has a warmer look and a sign-in page with a pebble crew. The demo is the next day, so changing page layouts was too risky.
