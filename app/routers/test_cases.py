@@ -1,5 +1,6 @@
 """Test cases of a project: list and create (FR-09), detail page and ordered steps (FR-10),
-links to the requirements a test covers (FR-11) and copying a test (FR-12).
+editing the title and description, links to the requirements a test covers (FR-11) and
+copying a test (FR-12).
 
 Built with the same pattern as app/routers/projects.py:
 GET shows the page, POST validates the form, writes a row and redirects (303).
@@ -200,6 +201,57 @@ def test_case_page(request: Request, test_case_id: int, error: str = "") -> HTML
             "error": error,
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Edit the title and description (same pattern as requirement edit in requirements.py)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/tests/{test_case_id}/edit", response_class=HTMLResponse)
+def test_case_edit_page(request: Request, test_case_id: int, error: str = "") -> HTMLResponse:
+    require_db()
+    with db.connect() as conn:
+        test_case = get_test_case(conn, test_case_id)
+    return templates.TemplateResponse(
+        request, "test_case_edit.html", {"test_case": test_case, "error": error}
+    )
+
+
+@router.post("/tests/{test_case_id}/edit")
+def test_case_edit_save(
+    request: Request,
+    test_case_id: int,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    require_db()
+    edit_url = f"/tests/{test_case_id}/edit"
+    title = title.strip()
+    description = description.strip()
+    with db.connect() as conn:
+        old = get_test_case(conn, test_case_id)  # 404 when the test does not exist
+        if not title:
+            return RedirectResponse(f"{edit_url}?error=Title+is+required", status_code=303)
+        if len(title) > TITLE_MAX:
+            return RedirectResponse(f"{edit_url}?error=Title+is+too+long", status_code=303)
+        if (old["title"], old["description"]) == (title, description):
+            return back_to_test(test_case_id)  # nothing changed: nothing to save or log
+        conn.execute(
+            "UPDATE test_cases SET title = %s, description = %s WHERE id = %s",
+            (title, description, test_case_id),
+        )
+        audit.record(
+            conn,
+            request,
+            "change",
+            "test_case",
+            test_case_id,
+            f"Changed test {title}",
+            f"{old['title']} — {old['description']}",
+            f"{title} — {description}",
+        )
+    return back_to_test(test_case_id)
 
 
 @router.post("/tests/{test_case_id}/steps")
