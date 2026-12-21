@@ -27,6 +27,13 @@
 - **Consequences:** Works without JavaScript and against scripts too. The memory is per app instance, which is enough with our one instance; with several instances a database table would be needed. Pressing the same "move up" button twice within 1.5 s counts once.
 - **Status:** accepted
 
+### 2026-12-21 — Text logs (.txt, .log) as evidence files
+
+- **Context:** The teacher asks for "screenshots or log files" as evidence; only PNG, JPEG, WebP and PDF were accepted. Text has no fixed first bytes, so the first-bytes rule below cannot recognise it.
+- **Decision:** A file that is not an image or a PDF counts as text only when all three hold: its name ends in `.txt` or `.log` (any case), it has no zero byte, and it reads as UTF-8. It is stored as `text/plain` and always sent as a download (`text/plain; charset=utf-8`, `nosniff`, sandbox CSP), never shown inside the site. Other text names (`.html`, `.csv`, `.js`) are refused. The table already existed on the live site, so `schema.sql` drops and re-adds the type CHECK on every start (approved by Emira).
+- **Consequences:** A pasted log or a saved console output can be attached as it is. A text file with HTML in it cannot run in our site, because it is only downloaded. Logs in other encodings (for example UTF-16) are refused; save them as UTF-8.
+- **Status:** accepted
+
 ### 2026-12-21 — Evidence files in Postgres, type from the file's first bytes
 
 - **Context:** The teacher expects screenshots as evidence. On VibeHub the disk is wiped on every restart; object storage (MinIO) would be a new component and a new package two days before the demo.

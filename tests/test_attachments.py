@@ -1,7 +1,7 @@
 """Evidence files on a run's steps (app/routers/attachments.py)."""
 
 from app import db
-from app.routers.attachments import MAX_BYTES, clean_filename, detect_type
+from app.routers.attachments import MAX_BYTES, clean_filename, detect_type, is_text_file
 from app.templating import filesize
 from tests.factories import make_test, run
 
@@ -22,6 +22,17 @@ def test_type_comes_from_the_first_bytes():
     assert detect_type(b"MZ\x90\x00 an exe file") is None
     assert detect_type(b"<svg onload=alert(1)>") is None
     assert detect_type(b"") is None
+
+
+def test_text_file_needs_the_right_name_no_zero_byte_and_utf8():
+    assert is_text_file(b"GET /login 500", "server.log")
+    assert is_text_file(b"plain notes", "notes.TXT")
+    assert is_text_file("Hata: bağlantı koptu".encode(), "işlem günlüğü.log")
+    assert not is_text_file(b"plain notes", "notes.html")
+    assert not is_text_file(b"plain notes", "notes.txt.exe")
+    assert not is_text_file(b"plain notes", "notes")
+    assert not is_text_file(b"MZ\x90\x00 program", "notes.txt")  # zero byte: not text
+    assert not is_text_file(b"\xff\xfe\xfa bad", "notes.txt")  # not UTF-8
 
 
 def test_filename_is_made_safe():
@@ -236,3 +247,98 @@ def test_step_with_a_file_cannot_be_deleted(client, project_id):
     r = client.post(f"/steps/{step_id}/delete", follow_redirects=False)
     assert "files" in r.headers["location"]
     assert len(files_of(run_id)) == 1
+
+
+# --- Text files (.txt, .log) ----------------------------------------------------------------
+
+
+def upload_text(browser, run_id: int, step_id: int, data: bytes, name: str):
+    return browser.post(
+        f"/runs/{run_id}/steps/{step_id}/attachments",
+        files={"file": (name, data, "text/plain")},
+        follow_redirects=False,
+    )
+
+
+def test_txt_is_attached_and_always_downloaded(client_as, project_id):
+    _, run_id, step_id = a_run(project_id)
+    r = upload_text(client_as("qa"), run_id, step_id, b"step 1 ok\nstep 2 ok\n", "run output.txt")
+    assert r.headers["location"] == f"/runs/{run_id}"
+    saved = files_of(run_id)[0]
+    assert saved["content_type"] == "text/plain"
+    assert saved["filename"] == "run output.txt"
+    viewer = client_as("viewer")
+    r = viewer.get(f"/attachments/{saved['id']}")
+    assert r.status_code == 200
+    assert r.content == b"step 1 ok\nstep 2 ok\n"
+    assert r.headers["content-type"] == "text/plain; charset=utf-8"
+    assert r.headers["content-disposition"].startswith("attachment")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert "sandbox" in r.headers["content-security-policy"]
+    page = viewer.get(f"/runs/{run_id}").text
+    assert "run output.txt" in page
+    assert f'src="/attachments/{saved["id"]}"' not in page  # no thumbnail for text
+
+
+def test_log_is_attached_in_any_case(client, project_id):
+    _, run_id, step_id = a_run(project_id)
+    upload_text(client, run_id, step_id, b"ERROR transfer failed", "server.log")
+    upload_text(client, run_id, step_id, b"ERROR transfer failed", "SERVER.LOG")
+    assert [f["content_type"] for f in files_of(run_id)] == ["text/plain", "text/plain"]
+
+
+def test_txt_with_a_zero_byte_is_refused(client, project_id):
+    """An exe renamed to notes.txt has zero bytes: it is not text."""
+    _, run_id, step_id = a_run(project_id)
+    r = upload_text(client, run_id, step_id, b"MZ\x90\x00 program", "notes.txt")
+    assert "Only%20PNG" in r.headers["location"] and "LOG" in r.headers["location"]
+    assert files_of(run_id) == []
+
+
+def test_txt_that_is_not_utf8_is_refused(client, project_id):
+    _, run_id, step_id = a_run(project_id)
+    r = upload_text(client, run_id, step_id, b"\xff\xfe\xfa bad", "notes.txt")
+    assert "Only%20PNG" in r.headers["location"]
+    assert files_of(run_id) == []
+
+
+def test_txt_with_a_script_is_only_downloaded(client, project_id):
+    _, run_id, step_id = a_run(project_id)
+    upload_text(client, run_id, step_id, b"<script>alert(1)</script>", "evil.txt")
+    r = client.get(f"/attachments/{files_of(run_id)[0]['id']}")
+    assert r.headers["content-disposition"] == "attachment; filename*=UTF-8''evil.txt"
+    assert r.headers["content-type"] == "text/plain; charset=utf-8"
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_other_text_names_are_refused(client, project_id):
+    _, run_id, step_id = a_run(project_id)
+    for name in ("page.html", "data.csv", "app.js"):
+        r = upload_text(client, run_id, step_id, b"just some text", name)
+        assert "Only%20PNG" in r.headers["location"], name
+    assert files_of(run_id) == []
+
+
+def test_turkish_log_is_kept_as_it_is(client, project_id):
+    _, run_id, step_id = a_run(project_id)
+    text = "Hata: bağlantı koptu".encode()
+    upload_text(client, run_id, step_id, text, "işlem günlüğü.log")
+    saved = files_of(run_id)[0]
+    assert saved["filename"] == "işlem günlüğü.log"
+    r = client.get(f"/attachments/{saved['id']}")
+    assert r.content == text
+    assert r.text == "Hata: bağlantı koptu"
+
+
+def test_schema_twice_still_allows_text(project_id):
+    """schema.sql replaces the type CHECK on every start; running it again must keep text allowed."""
+    _, run_id, step_id = a_run(project_id)
+    db.init_schema()
+    db.init_schema()
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO attachments (test_run_id, test_step_id, filename, content_type, size_bytes, data)"
+            " VALUES (%s, %s, %s, %s, %s, %s)",
+            (run_id, step_id, "a.txt", "text/plain", 2, b"ok"),
+        )
+    assert files_of(run_id)[0]["content_type"] == "text/plain"

@@ -5,14 +5,16 @@ GET  /attachments/{id}                            show or download it (anyone si
 POST /attachments/{id}/delete                     remove it (Admin only)
 
 Rules:
-  - Only PNG, JPEG, WebP and PDF, at most 5 MB. The type is read from the file's first
-    bytes, never from its name or from what the browser says, so "virus.exe" renamed
-    to "photo.png" is refused.
+  - Only PNG, JPEG, WebP, PDF, TXT and LOG, at most 5 MB. The type of an image or PDF is
+    read from the file's first bytes, never from its name or from what the browser says,
+    so "virus.exe" renamed to "photo.png" is refused.
+  - Text files have no fixed first bytes, so a file counts as text only when its name
+    ends in .txt or .log, it has no zero byte and it reads as UTF-8 (is_text_file).
   - Files live in the database (see schema.sql), so a restart does not lose them.
   - Only the latest run can get new files or lose them, the same rule as its results
     (runs.py): older runs are history, so their evidence stays.
-  - A file is sent back with nosniff and a strict Content-Security-Policy, and a PDF is
-    always downloaded, never opened inside our site.
+  - A file is sent back with nosniff and a strict Content-Security-Policy, and a PDF or
+    a text file is always downloaded, never opened inside our site.
   - Every upload and delete is written to the audit log.
 """
 
@@ -33,6 +35,8 @@ router = APIRouter(tags=["attachments"])
 
 MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
+TEXT_TYPE = "text/plain"
+TEXT_EXTENSIONS = (".txt", ".log")
 
 
 # --- Pure helpers (no database, unit tested directly) ------------------------------
@@ -49,6 +53,20 @@ def detect_type(data: bytes) -> str | None:
     if data.startswith(b"%PDF-"):
         return "application/pdf"
     return None
+
+
+def is_text_file(data: bytes, filename: str) -> bool:
+    """True for a plain text file: name ends in .txt or .log (any case), no zero byte
+    (programs and images have them, text does not) and the bytes read as UTF-8."""
+    if not filename.lower().endswith(TEXT_EXTENSIONS):
+        return False
+    if b"\x00" in data:
+        return False
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
 
 
 def clean_filename(name: str | None) -> str:
@@ -83,10 +101,12 @@ async def attachment_upload(
             return back_to_run(run_id, "Choose a file to attach")
         if len(data) > MAX_BYTES:
             return back_to_run(run_id, "The file is larger than 5 MB")
-        content_type = detect_type(data)
-        if content_type is None:
-            return back_to_run(run_id, "Only PNG, JPEG, WebP or PDF files can be attached")
         name = clean_filename(file.filename)
+        content_type = detect_type(data)
+        if content_type is None and is_text_file(data, name):
+            content_type = TEXT_TYPE
+        if content_type is None:
+            return back_to_run(run_id, "Only PNG, JPEG, WebP, PDF, TXT or LOG files can be attached")
         row = conn.execute(
             "INSERT INTO attachments (test_run_id, test_step_id, filename, content_type, size_bytes, data,"
             " uploaded_by) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
@@ -114,11 +134,14 @@ def attachment_show(attachment_id: int) -> Response:
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="File not found")
-    # Images may show in the page; a PDF is always downloaded.
+    # Images may show in the page; a PDF or a text file is always downloaded.
     disposition = "inline" if row["content_type"] in IMAGE_TYPES else "attachment"
+    media_type = row["content_type"]
+    if media_type == TEXT_TYPE:
+        media_type = "text/plain; charset=utf-8"
     return Response(
         content=bytes(row["data"]),
-        media_type=row["content_type"],
+        media_type=media_type,
         headers={
             "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(row['filename'])}",
             "X-Content-Type-Options": "nosniff",
