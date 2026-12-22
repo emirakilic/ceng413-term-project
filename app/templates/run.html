@@ -5,7 +5,7 @@
 <p class="crumbs">
   <a href="/projects">Projects</a> /
   <a href="/projects/{{ run.project_id }}/tests">Test cases</a> /
-  <a href="/tests/{{ run.test_case_id }}">{{ run.title }}</a> / Run {{ run.created_at.strftime("%Y-%m-%d %H:%M") }}
+  <a href="/tests/{{ run.test_case_id }}">{{ run.title }}</a> / Run {{ (run.created_at | local).strftime("%Y-%m-%d %H:%M") }}
 </p>
 <h1>{{ run.title }} <span class="badge {{ status }}" id="status">{{ status | replace("_", " ") }}</span></h1>
 <p class="muted">Mark each step passed, failed or not run, and write what you saw as evidence.</p>

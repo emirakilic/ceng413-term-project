@@ -22,7 +22,7 @@
       <tbody>
       {% for run in runs %}
         <tr>
-          <td>{{ run.created_at.strftime("%Y-%m-%d %H:%M %Z") }}{% if loop.first %} <small>(latest)</small>{% endif %}</td>
+          <td>{{ (run.created_at | local).strftime("%Y-%m-%d %H:%M") }}{% if loop.first %} <small>(latest)</small>{% endif %}</td>
           <td><span class="badge {{ run.status }}">{{ run.status | replace("_", " ") }}</span></td>
           <td>{{ run.note }}</td>
         </tr>

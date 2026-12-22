@@ -49,7 +49,7 @@
               {% if p.archived %}<span class="badge closed">Archived</span>{% endif %}
               {% if p.description %}<span class="muted clip">{{ p.description }}</span>{% endif %}
             </td>
-            <td class="muted">{{ p.created_at.strftime("%Y-%m-%d") }}</td>
+            <td class="muted">{{ (p.created_at | local).strftime("%Y-%m-%d") }}</td>
             <td>
               <div class="actions small end">
                 <a href="/projects/{{ p.id }}/requirements">Requirements</a>
